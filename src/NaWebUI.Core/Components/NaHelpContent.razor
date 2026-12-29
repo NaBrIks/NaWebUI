@@ -1,0 +1,34 @@
+@implements IDisposable
+@inject NaUiText Text
+
+<div class="na-help-content">
+    <div class="na-help-component-title">@Text.Resolve($"na.help.{Help.Key}.title", Text.Pick(Help.TitleRu, Help.TitleEn))</div>
+    @for (var si = 0; si < Help.Sections.Count; si++)
+    {
+        var section = Help.Sections[si];
+        <div class="na-help-section">
+            <div class="na-help-section-title">@Text.Resolve($"na.help.{Help.Key}.sec.{si}", Text.Pick(section.TitleRu, section.TitleEn))</div>
+            @for (var ii = 0; ii < section.Items.Count; ii++)
+            {
+                var item = section.Items[ii];
+                <div class="na-help-row">
+                    <kbd class="na-kbd">@item.Keys</kbd>
+                    <span class="na-help-desc">@Text.Resolve($"na.help.{Help.Key}.item.{si}.{ii}", Text.Pick(item.DescriptionRu, item.DescriptionEn))</span>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>Component help descriptor to render.</summary>
+    [Parameter, EditorRequired] public NaComponentHelp Help { get; set; } = default!;
+
+    /// <inheritdoc />
+    protected override void OnInitialized() => Text.Changed += OnChanged;
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <inheritdoc />
+    public void Dispose() => Text.Changed -= OnChanged;
+}

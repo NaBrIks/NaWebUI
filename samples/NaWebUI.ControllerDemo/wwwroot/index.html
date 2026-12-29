@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="ru" data-na-theme="cream" data-na-density="nano" data-na-panel-scheme="compact" data-na-tooltips="true">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23d9821f'/%3E%3Cpath d='M13 4L6 13h5l-1 7 8-10h-5z' fill='%23fff'/%3E%3C/svg%3E" />
+  <title>Controller Demo · ESP32 Simulator</title>
+  <link rel="stylesheet" href="/na/css/na-primitives.css" />
+  <link rel="stylesheet" href="/na/css/na-themes.css" />
+  <link rel="stylesheet" href="/na/css/na-semantic.css" />
+  <link rel="stylesheet" href="/na/css/na-density.css" />
+  <link rel="stylesheet" href="/na/css/na-base.css" />
+  <link rel="stylesheet" href="/na/css/na-shell.css" />
+  <link rel="stylesheet" href="/na/css/na-ribbon.css" />
+  <link rel="stylesheet" href="/na/css/na-table.css" />
+  <link rel="stylesheet" href="/na/css/na-timeline.css" />
+  <link rel="stylesheet" href="/na/css/na-graph.css" />
+  <link rel="stylesheet" href="/na/css/na-image-viewer.css" />
+  <link rel="stylesheet" href="/na/assets/icons/tabler-icons.css" />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <div id="appShell" class="na-shell cd-shell" data-cd-shell="classic">
+    <div id="cdRibbonHost" class="cd-ribbon-host" hidden></div>
+    <header id="cdTopbar" class="na-shell-topbar cd-topbar">
+      <button id="btnSidebarToggle" type="button" class="na-shell-topbar-btn" data-na-shell-toggle aria-expanded="true" aria-label="Меню" data-tooltip="Свернуть или развернуть меню">
+        <i class="ti ti-layout-sidebar-left-collapse" aria-hidden="true"></i>
+      </button>
+
+      <div class="na-shell-brand">
+        <i class="ti ti-bolt na-shell-brand-fallback" aria-hidden="true"></i>
+        <span data-i18n="brand">Controller Demo</span>
+      </div>
+      <span id="chipBadge" class="na-chip na-chip-info cd-chip-fixed">ESP32-S3</span>
+      <span id="linkStateBadge" class="na-chip cd-link-badge" data-state="nodata">No data</span>
+
+      <div class="cd-topbar-spacer"></div>
+
+      <div id="cdShellSwitch" class="na-seg cd-shell-switch" role="group" aria-label="Режим оболочки">
+        <button type="button" data-cd-mode="classic" aria-pressed="true" data-i18n="shell.modeClassic" data-tooltip="Классическая оболочка с левым деревом">Classic</button>
+        <button type="button" data-cd-mode="ribbon-slim" aria-pressed="false" data-i18n="shell.modeSlim" data-tooltip="Экономная однорядная лента (~58px высота)">Эконом</button>
+        <button type="button" data-cd-mode="ribbon-full" aria-pressed="false" data-i18n="shell.modeFull" data-tooltip="Полноразмерная командная лента (92px панель)">Полный</button>
+      </div>
+
+      <div class="cd-channel-group" role="group" aria-label="Transport channels">
+        <button id="btnChWs" type="button" class="na-btn cd-ch-btn" aria-pressed="true" data-tooltip="Независимый WebSocket поток 1 Hz (без тихого HTTP fallback)">
+          <i class="ti ti-plug" aria-hidden="true"></i><span>WS</span>
+        </button>
+        <button id="btnChHttp" type="button" class="na-btn cd-ch-btn" aria-pressed="false" data-tooltip="Независимый HTTP опрос /api/v1/summary 1 Hz">
+          <i class="ti ti-reload" aria-hidden="true"></i><span>HTTP 1 Hz</span>
+        </button>
+        <button id="btnChSse" type="button" class="na-btn cd-ch-btn" aria-pressed="true" data-tooltip="Независимый Server-Sent Events поток /api/v1/events">
+          <i class="ti ti-broadcast" aria-hidden="true"></i><span>SSE</span>
+        </button>
+        <button id="btnSnapshot" type="button" class="na-shell-topbar-btn cd-snapshot-btn" data-tooltip="Разовый ручной снимок GET /api/v1/summary">
+          <i class="ti ti-refresh" aria-hidden="true"></i><span data-i18n="snapshot">Снимок</span>
+        </button>
+      </div>
+
+      <div id="cdTopbarActions" class="na-shell-topbar-actions">
+        <details id="appearanceDetails" class="na-appearance">
+          <summary data-tooltip="Оформление, плотность и подсказки">
+            <i class="ti ti-palette" aria-hidden="true"></i>
+            <span data-i18n="appearance">Вид</span>
+          </summary>
+          <div id="appearancePopover" class="na-appearance-popover"></div>
+        </details>
+
+        <button id="btnLang" type="button" class="na-shell-topbar-btn na-shell-lang-btn" data-tooltip="Язык / Language: RU · EN · DE · FR · ZH">RU</button>
+      </div>
+    </header>
+
+    <aside class="na-shell-sidebar">
+      <nav class="na-shell-nav" aria-label="Primary navigation">
+        <span class="na-nav-caption" data-i18n="navCaption">Разделы</span>
+        <div class="na-nav-group">
+          <a href="#info" class="na-nav-link active" data-view="info" data-tooltip="Сводка CPU, памяти, очереди TX и паспорт устройства">
+            <i class="ti ti-info-circle" aria-hidden="true"></i>
+            <span class="na-nav-label" data-i18n="navInfo">INFO</span>
+          </a>
+          <a href="#transport" class="na-nav-link" data-view="transport" data-tooltip="Граф транспортных путей и эхо-тестер HTTP / WS">
+            <i class="ti ti-arrows-exchange" aria-hidden="true"></i>
+            <span class="na-nav-label" data-i18n="navTransport">Транспорт и Лаб</span>
+          </a>
+          <a href="#experiments" class="na-nav-link" data-view="experiments" data-tooltip="LED PWM, WS2812 лента, нагрузка CPU и инжекция сбоев">
+            <i class="ti ti-flask" aria-hidden="true"></i>
+            <span class="na-nav-label" data-i18n="navExperiments">Эксперименты / RGB</span>
+          </a>
+          <a href="#events" class="na-nav-link" data-view="events" data-tooltip="Многодорожечный таймлайн событий и сравнение кадров">
+            <i class="ti ti-clock" aria-hidden="true"></i>
+            <span class="na-nav-label" data-i18n="navEvents">События и Камера</span>
+          </a>
+          <a href="#keys" class="na-nav-link" data-view="keys" data-tooltip="4 слота API-ключей с одноразовым показом секрета">
+            <i class="ti ti-key" aria-hidden="true"></i>
+            <span class="na-nav-label" data-i18n="navKeys">Доступ и Ключи</span>
+          </a>
+        </div>
+
+        <div class="na-nav-settings">
+          <a href="#settings" class="na-nav-link" data-view="settings" data-tooltip="Быстрый выбор профиля, сценария и сброс раскладки">
+            <i class="ti ti-settings" aria-hidden="true"></i>
+            <span class="na-nav-label" data-i18n="navSettings">Настройки</span>
+          </a>
+        </div>
+      </nav>
+    </aside>
+
+    <div class="cd-body-wrap">
+      <!-- Global Metrics Strip -->
+      <section class="cd-metrics-strip" aria-label="Live controller metrics">
+        <div class="cd-metric cd-metric-cpu">
+          <span class="cd-metric-label">CPU</span>
+          <span id="mCpuVal" class="cd-metric-val na-tabular">—</span>
+          <svg id="mCpuSpark" class="cd-spark" viewBox="0 0 72 18" preserveAspectRatio="none" aria-hidden="true"></svg>
+        </div>
+
+        <div class="cd-metric cd-metric-ram">
+          <span class="cd-metric-label" data-i18n="mRam">RAM своб.</span>
+          <span id="mRamVal" class="cd-metric-val na-tabular">—</span>
+          <div class="cd-ram-bar" aria-hidden="true">
+            <span id="mRamSegKernel" class="cd-seg-kernel"></span>
+            <span id="mRamSegBuffers" class="cd-seg-buffers"></span>
+            <span id="mRamSegTasks" class="cd-seg-tasks"></span>
+          </div>
+          <svg id="mRamSpark" class="cd-spark" viewBox="0 0 60 18" preserveAspectRatio="none" aria-hidden="true"></svg>
+        </div>
+
+        <div class="cd-metric cd-metric-up">
+          <span class="cd-metric-label">UP</span>
+          <span id="mUpVal" class="cd-metric-val na-mono">00:00:00</span>
+        </div>
+
+        <div class="cd-metric cd-metric-tasks">
+          <span class="cd-metric-label" data-i18n="mTasks">Tasks</span>
+          <span id="mTasksVal" class="cd-metric-val na-tabular">—</span>
+        </div>
+
+        <div class="cd-metric cd-metric-ws">
+          <span class="cd-metric-label">WS</span>
+          <span id="mWsVal" class="cd-metric-val na-tabular">—</span>
+        </div>
+
+        <div class="cd-metric cd-metric-sse">
+          <span class="cd-metric-label">SSE RX</span>
+          <span id="mSseVal" class="cd-metric-val na-tabular">0</span>
+        </div>
+
+        <div class="cd-metric cd-metric-rssi">
+          <span class="cd-metric-label">RSSI</span>
+          <i id="mRssiIcon" class="ti ti-antenna-bars-4" aria-hidden="true"></i>
+          <span id="mRssiVal" class="cd-metric-val na-tabular">—</span>
+        </div>
+      </section>
+
+      <!-- Workspace + Permanent Resizable Right Tasks Dock -->
+      <div id="workspaceGrid" class="cd-workspace-grid">
+        <main class="na-shell-main cd-main">
+          <!-- VIEW 1: INFO -->
+          <section id="view-info" class="cd-view is-active">
+            <div class="cd-info-grid">
+              <article class="na-panel cd-panel-full">
+                <div class="na-panel-head">
+                  <i class="ti ti-chart-bar" aria-hidden="true"></i>
+                  <span data-i18n="cpuChartTitle">CPU по ядрам · 60 с</span>
+                  <div class="na-spacer"></div>
+                  <span id="cpuLegend" class="cd-legend na-tabular"></span>
+                </div>
+                <div class="cd-panel-body">
+                  <svg id="cpuHistoryChart" class="cd-chart-svg" viewBox="0 0 640 165" preserveAspectRatio="none" role="img" aria-label="Multi-core CPU 60s history"></svg>
+                </div>
+              </article>
+
+              <article class="na-panel">
+                <div class="na-panel-head">
+                  <i class="ti ti-database" aria-hidden="true"></i>
+                  <span data-i18n="memTitle">Пулы памяти (RAM / PSRAM)</span>
+                </div>
+                <div class="cd-panel-body cd-mem-breakdown">
+                  <div class="cd-ram-bar cd-ram-bar-lg" aria-hidden="true">
+                    <span id="infoRamKernel" class="cd-seg-kernel"></span>
+                    <span id="infoRamBuffers" class="cd-seg-buffers"></span>
+                    <span id="infoRamTasks" class="cd-seg-tasks"></span>
+                  </div>
+                  <table class="cd-kv-table">
+                    <tbody id="memTableBody"></tbody>
+                  </table>
+                </div>
+              </article>
+
+              <article class="na-panel">
+                <div class="na-panel-head">
+                  <i class="ti ti-list-details" aria-hidden="true"></i>
+                  <span data-i18n="txQueueTitle">Очередь TX (Telemetry)</span>
+                  <div class="na-spacer"></div>
+                  <button id="btnTxDiagHelp" type="button" class="na-icon-btn" aria-label="Диагностика очереди TX" data-tooltip="Открыть пояснение и диагностику очереди TX">
+                    <i class="ti ti-help-circle" aria-hidden="true"></i>
+                  </button>
+                </div>
+                <div class="cd-panel-body">
+                  <div class="cd-q-grid">
+                    <div class="cd-q-box">
+                      <span class="cd-q-label">filling</span>
+                      <span id="qFilling" class="cd-q-num na-tabular">0</span>
+                    </div>
+                    <div class="cd-q-box">
+                      <span class="cd-q-label">queued</span>
+                      <span id="qQueued" class="cd-q-num na-tabular">0</span>
+                    </div>
+                    <div class="cd-q-box">
+                      <span class="cd-q-label">active</span>
+                      <span id="qActive" class="cd-q-num na-tabular">0</span>
+                    </div>
+                    <div class="cd-q-box">
+                      <span class="cd-q-label">peak</span>
+                      <span id="qPeak" class="cd-q-num na-tabular">0</span>
+                    </div>
+                    <div class="cd-q-box">
+                      <span class="cd-q-label">dropped</span>
+                      <span id="qDropped" class="cd-q-num na-tabular">0</span>
+                    </div>
+                  </div>
+                  <div class="cd-counters-row na-tabular" id="transportCounters"></div>
+                </div>
+              </article>
+
+              <article class="na-panel cd-panel-full">
+                <div class="na-panel-head">
+                  <i class="ti ti-id" aria-hidden="true"></i>
+                  <span data-i18n="passportTitle">Паспорт устройства</span>
+                  <div class="na-spacer"></div>
+                  <span id="simStatusChip" class="na-chip">normal</span>
+                </div>
+                <div class="cd-panel-body">
+                  <table class="cd-kv-table cd-passport-table">
+                    <tbody id="passportTableBody"></tbody>
+                  </table>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <!-- VIEW 2: TRANSPORT & LAB -->
+          <section id="view-transport" class="cd-view">
+            <article class="na-panel cd-graph-panel">
+              <div class="na-panel-head">
+                <i class="ti ti-arrows-exchange" aria-hidden="true"></i>
+                <span data-i18n="graphTitle">Путь телеметрии (Interactive Graph)</span>
+                <div class="na-spacer"></div>
+                <span class="cd-muted-sm" data-i18n="graphHint">Клик по узлу — фокус 1-го хопа</span>
+              </div>
+              <div id="transportGraphHost" class="cd-graph-host"></div>
+            </article>
+
+            <div id="graphSplitter"
+                 class="cd-h-splitter"
+                 role="separator"
+                 aria-orientation="horizontal"
+                 tabindex="0"
+                 aria-label="Изменить высоту графа"
+                 data-tooltip="Потяните вверх или вниз, чтобы изменить высоту графа"></div>
+
+            <div class="cd-echo-grid">
+              <article class="na-panel">
+                <div class="na-panel-head">
+                  <i class="ti ti-cloud-upload" aria-hidden="true"></i>
+                  <span>HTTP Echo (/api/v1/echo)</span>
+                </div>
+                <div class="cd-panel-body cd-form-stack">
+                  <div class="cd-inline-row">
+                    <div class="na-seg" role="group" aria-label="HTTP method">
+                      <button id="btnHttpMethodGet" type="button" aria-pressed="true">GET</button>
+                      <button id="btnHttpMethodPost" type="button" aria-pressed="false">POST</button>
+                    </div>
+                    <input id="httpEchoInput" class="na-input cd-flex-1" type="text" value="ping-controller-5190" aria-label="HTTP echo payload" />
+                    <button id="btnHttpEchoSend" type="button" class="na-btn na-btn-primary">
+                      <i class="ti ti-player-play" aria-hidden="true"></i><span data-i18n="send">Отправить</span>
+                    </button>
+                  </div>
+                  <pre id="httpEchoOut" class="cd-code-out na-mono">—</pre>
+                </div>
+              </article>
+
+              <article class="na-panel">
+                <div class="na-panel-head">
+                  <i class="ti ti-plug" aria-hidden="true"></i>
+                  <span>WebSocket Echo (/ws)</span>
+                  <div class="na-spacer"></div>
+                  <span id="wsEchoStatus" class="na-chip">closed</span>
+                </div>
+                <div class="cd-panel-body cd-form-stack">
+                  <div class="cd-inline-row">
+                    <input id="wsEchoInput" class="na-input cd-flex-1" type="text" value="echo.request payload" aria-label="WebSocket echo payload" />
+                    <button id="btnWsEchoSend" type="button" class="na-btn na-btn-primary">
+                      <i class="ti ti-arrows-exchange" aria-hidden="true"></i><span data-i18n="sendText">Text</span>
+                    </button>
+                    <button id="btnWsEchoBin" type="button" class="na-btn" data-tooltip="Отправить 16 байт бинарного кадра через WebSocket">
+                      <i class="ti ti-bolt" aria-hidden="true"></i><span>Binary</span>
+                    </button>
+                  </div>
+                  <pre id="wsEchoOut" class="cd-code-out na-mono">—</pre>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <!-- VIEW 3: EXPERIMENTS / RGB / SIMULATOR -->
+          <section id="view-experiments" class="cd-view">
+            <div class="cd-exp-grid">
+              <article class="na-panel">
+                <div class="na-panel-head">
+                  <i class="ti ti-sun" aria-hidden="true"></i>
+                  <span data-i18n="ledTitle">Бортовой LED (PWM)</span>
+                  <div class="na-spacer"></div>
+                  <span id="ledFreqLabel" class="na-mono cd-muted-sm">50 Hz</span>
+                </div>
+                <div class="cd-panel-body cd-form-stack">
+                  <div class="cd-inline-row">
+                    <label class="cd-check-label">
+                      <input id="ledEnabled" type="checkbox" checked />
+                      <span data-i18n="enabled">Включён</span>
+                    </label>
+                    <div id="ledPreviewDot" class="cd-led-dot" aria-hidden="true"></div>
+                  </div>
+                  <label class="cd-slider-row">
+                    <span>Period (µs)</span>
+                    <input id="ledPeriod" type="range" min="200" max="50000" step="200" value="20000" />
+                    <span id="ledPeriodVal" class="na-mono cd-val-w">20000</span>
+                  </label>
+                  <label class="cd-slider-row">
+                    <span>Duty (%)</span>
+                    <input id="ledDuty" type="range" min="0" max="100" step="1" value="35" />
+                    <span id="ledDutyVal" class="na-mono cd-val-w">35%</span>
+                  </label>
+                </div>
+              </article>
+
+              <article class="na-panel">
+                <div class="na-panel-head">
+                  <i class="ti ti-wand" aria-hidden="true"></i>
+                  <span>WS2812 · 10 px (10 Hz live)</span>
+                  <div class="na-spacer"></div>
+                  <span id="stripDriverBadge" class="na-chip">RMT</span>
+                </div>
+                <div class="cd-panel-body cd-form-stack">
+                  <div id="stripPixels" class="cd-strip-bar" aria-label="WS2812 10-pixel preview"></div>
+                  <div class="cd-inline-row cd-wrap">
+                    <label class="cd-check-label">
+                      <input id="stripEnabled" type="checkbox" checked />
+                      <span data-i18n="enabled">Вкл</span>
+                    </label>
+                    <div class="na-seg" role="group" aria-label="Driver">
+                      <button type="button" data-strip-driver="RMT" aria-pressed="true">RMT</button>
+                      <button type="button" data-strip-driver="SPI" aria-pressed="false">SPI</button>
+                    </div>
+                    <div class="na-seg" role="group" aria-label="Effect">
+                      <button type="button" data-strip-effect="solid" aria-pressed="false">Solid</button>
+                      <button type="button" data-strip-effect="chase" aria-pressed="false">Chase</button>
+                      <button type="button" data-strip-effect="rainbow" aria-pressed="true">Rainbow</button>
+                    </div>
+                    <input id="stripColor" type="color" value="#2563eb" aria-label="Strip color" class="cd-color-input" />
+                  </div>
+                  <label class="cd-slider-row">
+                    <span>Period (ms)</span>
+                    <input id="stripPeriod" type="range" min="150" max="5000" step="50" value="1200" />
+                    <span id="stripPeriodVal" class="na-mono cd-val-w">1200</span>
+                  </label>
+                  <label class="cd-slider-row">
+                    <span>Brightness</span>
+                    <input id="stripBrightness" type="range" min="0" max="100" step="1" value="65" />
+                    <span id="stripBrightnessVal" class="na-mono cd-val-w">65%</span>
+                  </label>
+                </div>
+              </article>
+
+              <article class="na-panel">
+                <div class="na-panel-head">
+                  <i class="ti ti-bolt" aria-hidden="true"></i>
+                  <span data-i18n="expTitle">Эксперимент нагрузки CPU</span>
+                  <div class="na-spacer"></div>
+                  <span id="expStatusBadge" class="na-chip">idle</span>
+                </div>
+                <div class="cd-panel-body cd-form-stack">
+                  <div class="cd-inline-row cd-wrap">
+                    <div class="na-seg" role="group" aria-label="Experiment mode">
+                      <button type="button" data-exp-mode="pulse" aria-pressed="true">Pulse</button>
+                      <button type="button" data-exp-mode="pi" aria-pressed="false">Pi compute</button>
+                    </div>
+                    <label class="cd-inline-label">
+                      <span>Core</span>
+                      <select id="expCore" class="na-select">
+                        <option value="0">0</option>
+                        <option value="1">1</option>
+                      </select>
+                    </label>
+                    <label class="cd-inline-label">
+                      <span>Dur (s)</span>
+                      <input id="expDuration" class="na-input cd-num-sm" type="number" min="3" max="120" value="15" />
+                    </label>
+                  </div>
+                  <label class="cd-slider-row">
+                    <span>Duty (%)</span>
+                    <input id="expDuty" type="range" min="10" max="100" step="5" value="75" />
+                    <span id="expDutyVal" class="na-mono cd-val-w">75%</span>
+                  </label>
+                  <div class="cd-inline-row">
+                    <button id="btnExpStart" type="button" class="na-btn na-btn-primary">
+                      <i class="ti ti-player-play" aria-hidden="true"></i><span data-i18n="start">Старт</span>
+                    </button>
+                    <button id="btnExpStop" type="button" class="na-btn">
+                      <i class="ti ti-player-stop" aria-hidden="true"></i><span data-i18n="stop">Стоп</span>
+                    </button>
+                    <span id="expStats" class="na-mono cd-muted-sm">0 / 15s · pi=3.1415926</span>
+                  </div>
+                </div>
+              </article>
+
+              <article class="na-panel">
+                <div class="na-panel-head">
+                  <i class="ti ti-adjustments-horizontal" aria-hidden="true"></i>
+                  <span data-i18n="simTitle">Симулятор и инжекция сбоев</span>
+                  <div class="na-spacer"></div>
+                  <span id="simFaultBadge" class="na-chip">OK</span>
+                </div>
+                <div class="cd-panel-body cd-form-stack">
+                  <div class="cd-inline-row cd-wrap">
+                    <span class="cd-muted-sm" data-i18n="profile">Профиль:</span>
+                    <div class="na-seg" role="group" aria-label="Hardware profile">
+                      <button type="button" data-sim-profile="esp32-s3" aria-pressed="true">ESP32-S3 · 2 CPU</button>
+                      <button type="button" data-sim-profile="esp32-c3" aria-pressed="false">ESP32-C3 · 1 CPU</button>
+                    </div>
+                  </div>
+                  <div class="cd-inline-row cd-wrap">
+                    <span class="cd-muted-sm" data-i18n="scenario">Сценарий:</span>
+                    <div class="na-seg cd-seg-wrap" role="group" aria-label="Telemetry scenario">
+                      <button type="button" data-sim-scenario="normal" aria-pressed="true">normal</button>
+                      <button type="button" data-sim-scenario="cpu_spike" aria-pressed="false">cpu_spike</button>
+                      <button type="button" data-sim-scenario="mem_leak" aria-pressed="false">mem_leak</button>
+                      <button type="button" data-sim-scenario="low_stack" aria-pressed="false">low_stack</button>
+                      <button type="button" data-sim-scenario="weak_wifi" aria-pressed="false">weak_wifi</button>
+                      <button type="button" data-sim-scenario="tx_burst" aria-pressed="false">tx_burst</button>
+                    </div>
+                  </div>
+                  <div class="cd-inline-row cd-wrap">
+                    <button id="btnSimPause" type="button" class="na-btn">
+                      <i class="ti ti-player-pause" aria-hidden="true"></i><span data-i18n="pause">Пауза</span>
+                    </button>
+                    <button id="btnSimStep" type="button" class="na-btn" data-tooltip="Принудительный шаг симуляции +1 секунда">
+                      <i class="ti ti-player-track-next" aria-hidden="true"></i><span>+1s</span>
+                    </button>
+                    <button id="btnSimInject503" type="button" class="na-btn na-btn-danger" data-tooltip="Возвращать HTTP 503 на /api/v1/summary и /api/v1/echo в течение 8 секунд">
+                      <i class="ti ti-alert-triangle" aria-hidden="true"></i><span>Inject HTTP 503</span>
+                    </button>
+                    <button id="btnSimDropWs" type="button" class="na-btn na-btn-danger" data-tooltip="Разорвать активные WebSocket-подключения со стороны сервера">
+                      <i class="ti ti-unlink" aria-hidden="true"></i><span>Drop WS</span>
+                    </button>
+                    <button id="btnSimReset" type="button" class="na-btn" data-tooltip="Сбросить профиль, сценарий и активные сбои">
+                      <i class="ti ti-refresh-dot" aria-hidden="true"></i><span>Reset</span>
+                    </button>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <!-- VIEW 4: EVENTS TIMELINE & CAMERA COMPARATOR -->
+          <section id="view-events" class="cd-view">
+            <article class="na-panel">
+              <div class="na-panel-head">
+                <i class="ti ti-clock" aria-hidden="true"></i>
+                <span data-i18n="timelineTitle">Таймлайн событий контроллера</span>
+                <div class="na-spacer"></div>
+                <span id="tlCountBadge" class="na-chip na-tabular">0</span>
+              </div>
+              <div id="timelineHost" class="cd-timeline-host"></div>
+            </article>
+
+            <article class="na-panel cd-viewer-panel">
+              <div class="na-panel-head">
+                <i class="ti ti-eye" aria-hidden="true"></i>
+                <span data-i18n="cameraTitle">Сравнение кадров камеры (ExactLock / CoupledWithTrim)</span>
+                <div class="na-spacer"></div>
+                <div class="na-seg" role="group" aria-label="Capture pair selector">
+                  <button id="btnPairExact" type="button" aria-pressed="true" data-tooltip="Пара идентичной геометрии: RAW vs ISP Denoised (Exact 1:1)">RAW | ISP (1:1)</button>
+                  <button id="btnPairTrim" type="button" aria-pressed="false" data-tooltip="Смещённая пара (+22, -14 px, 106%) для проверки CoupledWithTrim + Shift">Ref | Shifted (Trim)</button>
+                </div>
+              </div>
+              <div id="imageViewerHost" class="cd-viewer-host"></div>
+            </article>
+          </section>
+
+          <!-- VIEW 5: ACCESS & API KEYS -->
+          <section id="view-keys" class="cd-view">
+            <article class="na-panel">
+              <div class="na-panel-head">
+                <i class="ti ti-key" aria-hidden="true"></i>
+                <span data-i18n="keysTitle">API-ключи доступа (4 слота)</span>
+                <div class="na-spacer"></div>
+                <button id="btnKeysRefresh" type="button" class="na-icon-btn" aria-label="Обновить список ключей" data-tooltip="Запросить GET /api/v1/keys">
+                  <i class="ti ti-refresh" aria-hidden="true"></i>
+                </button>
+              </div>
+              <div class="cd-panel-body">
+                <div class="cd-keys-table" role="table" aria-label="API key slots">
+                  <div class="cd-keys-row cd-keys-head" role="row">
+                    <span>#</span>
+                    <span data-i18n="keyLabel">Метка</span>
+                    <span data-i18n="keyStatus">Статус</span>
+                    <span data-i18n="keyPrefix">Префикс</span>
+                    <span data-i18n="keyCreated">Создан</span>
+                    <span data-i18n="keyUses">Запросов</span>
+                    <span class="cd-keys-actions-h" data-i18n="keyActions">Действия</span>
+                  </div>
+                  <div id="keysTableBody"></div>
+                </div>
+              </div>
+            </article>
+          </section>
+
+          <!-- SETTINGS SHORTCUT VIEW -->
+          <section id="view-settings" class="cd-view">
+            <article class="na-panel">
+              <div class="na-panel-head">
+                <i class="ti ti-settings" aria-hidden="true"></i>
+                <span data-i18n="settingsTitle">Настройки демонстрации</span>
+              </div>
+              <div class="cd-panel-body cd-form-stack">
+                <p class="cd-muted-sm" data-i18n="settingsNote">Автономная сборка HTML + CSS + ESM + HTTP/WS/SSE без Blazor и без бандлера. Ядро подключено напрямую с /na/.</p>
+                <div class="cd-inline-row cd-wrap">
+                  <button id="btnSettingsGoSim" type="button" class="na-btn na-btn-primary">
+                    <i class="ti ti-flask" aria-hidden="true"></i><span data-i18n="openSim">Открыть панель симулятора</span>
+                  </button>
+                  <button id="btnResetLayout" type="button" class="na-btn">
+                    <i class="ti ti-columns" aria-hidden="true"></i><span data-i18n="resetLayout">Сбросить ширину доков и колонок</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+          </section>
+        </main>
+
+        <!-- Vertical splitter for permanent right tasks dock -->
+        <div id="dockSplitter" class="cd-splitter" role="separator" aria-orientation="vertical" aria-label="Ширина панели задач RTOS" tabindex="0" data-tooltip="Перетащите или используйте ArrowLeft/ArrowRight (Shift — крупный шаг)"></div>
+
+        <!-- Permanent Right RTOS Tasks Dock -->
+        <aside id="tasksDock" class="cd-tasks-dock" aria-label="RTOS Tasks">
+          <div class="na-panel-head">
+            <i class="ti ti-list-numbers" aria-hidden="true"></i>
+            <span>RTOS Tasks</span>
+            <div class="na-spacer"></div>
+            <span id="dockCount" class="na-chip na-tabular">0</span>
+          </div>
+          <div class="cd-dock-filter">
+            <i class="ti ti-search" aria-hidden="true"></i>
+            <input id="tasksSearch" class="na-input cd-flex-1" type="search" placeholder="Filter tasks..." aria-label="Filter RTOS tasks" />
+          </div>
+          <div class="na-dt-scroll cd-dock-scroll">
+            <table id="tasksTable" class="na-dt-table" data-na-storage-key="controller-demo.tasks.v1">
+              <colgroup>
+                <col data-na-col="name" data-stretch="yes" />
+                <col data-na-col="state" />
+                <col data-na-col="core" />
+                <col data-na-col="cpu" />
+                <col data-na-col="stack" />
+              </colgroup>
+              <thead>
+                <tr class="na-dt-head-row">
+                  <th data-na-col="name" data-na-sort="text">
+                    <div class="na-dt-head-cell">
+                      <button type="button" class="na-dt-sort-btn"><span class="na-dt-head-label">Task</span><span class="na-dt-sort-idle na-dt-sort-icon"><i class="ti ti-arrow-up" aria-hidden="true"></i><i class="ti ti-arrow-down" aria-hidden="true"></i></span></button>
+                      <span class="na-dt-resizer" data-na-resizer="name"></span>
+                    </div>
+                  </th>
+                  <th data-na-col="state" data-na-sort="text">
+                    <div class="na-dt-head-cell">
+                      <button type="button" class="na-dt-sort-btn"><span class="na-dt-head-label">State</span><span class="na-dt-sort-idle na-dt-sort-icon"><i class="ti ti-arrow-up" aria-hidden="true"></i><i class="ti ti-arrow-down" aria-hidden="true"></i></span></button>
+                      <span class="na-dt-resizer" data-na-resizer="state"></span>
+                    </div>
+                  </th>
+                  <th data-na-col="core" data-na-sort="number">
+                    <div class="na-dt-head-cell">
+                      <button type="button" class="na-dt-sort-btn"><span class="na-dt-head-label">Core</span><span class="na-dt-sort-idle na-dt-sort-icon"><i class="ti ti-arrow-up" aria-hidden="true"></i><i class="ti ti-arrow-down" aria-hidden="true"></i></span></button>
+                      <span class="na-dt-resizer" data-na-resizer="core"></span>
+                    </div>
+                  </th>
+                  <th data-na-col="cpu" data-na-sort="number">
+                    <div class="na-dt-head-cell">
+                      <button type="button" class="na-dt-sort-btn"><span class="na-dt-head-label">CPU%</span><span class="na-dt-sort-idle na-dt-sort-icon"><i class="ti ti-arrow-up" aria-hidden="true"></i><i class="ti ti-arrow-down" aria-hidden="true"></i></span></button>
+                      <span class="na-dt-resizer" data-na-resizer="cpu"></span>
+                    </div>
+                  </th>
+                  <th data-na-col="stack" data-na-sort="number">
+                    <div class="na-dt-head-cell">
+                      <button type="button" class="na-dt-sort-btn"><span class="na-dt-head-label">Stack</span><span class="na-dt-sort-idle na-dt-sort-icon"><i class="ti ti-arrow-up" aria-hidden="true"></i><i class="ti ti-arrow-down" aria-hidden="true"></i></span></button>
+                      <span class="na-dt-resizer" data-na-resizer="stack"></span>
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="tasksTableBody"></tbody>
+            </table>
+          </div>
+          <div class="cd-dock-foot cd-muted-sm">
+            <span data-i18n="dockHint">Shift + край колонки — независимая ширина · IDLE закреплены</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- Fixed Footer Bar -->
+    <footer class="na-footer-bar">
+      <button id="btnNotifySlot" type="button" class="na-notify-slot" data-severity="info" data-tooltip="Открыть журнал уведомлений (до 32 записей)">
+        <i id="notifyIcon" class="ti ti-bell" aria-hidden="true"></i>
+        <span id="notifyCount" class="na-notify-count">0</span>
+        <span id="notifyLastText" class="cd-notify-text" data-i18n="common.ready">Ready</span>
+      </button>
+      <div class="na-spacer"></div>
+      <span id="footerSeq" class="na-mono cd-footer-seq">seq #0</span>
+      <span id="footerMode" class="cd-footer-mode">Controller Demo · ESP32 Simulator · :5190</span>
+    </footer>
+  </div>
+
+  <!-- Notification Log Dialog (no toast/alert!) -->
+  <dialog id="dlgNotifications" class="na-dialog" aria-labelledby="dlgNotifyTitle">
+    <div class="na-dialog-head">
+      <i class="ti ti-bell" aria-hidden="true"></i>
+      <span id="dlgNotifyTitle" class="na-dialog-title" data-i18n="notifyLogTitle">Журнал событий и уведомлений</span>
+      <button type="button" class="na-icon-btn" data-close-dialog="dlgNotifications" aria-label="Закрыть" data-i18n-aria-label="common.close"><i class="ti ti-x" aria-hidden="true"></i></button>
+    </div>
+    <div class="na-dialog-body">
+      <table class="na-notify-table">
+        <thead><tr><th>Time</th><th>Level</th><th>Message</th></tr></thead>
+        <tbody id="notifyTableBody"></tbody>
+      </table>
+    </div>
+    <div class="na-dialog-foot">
+      <button id="btnNotifyClear" type="button" class="na-btn" data-i18n="common.clear">Clear</button>
+      <button type="button" class="na-btn na-btn-primary" data-close-dialog="dlgNotifications" data-i18n="common.close">Close</button>
+    </div>
+  </dialog>
+
+  <!-- TX Queue Diagnostics Dialog -->
+  <dialog id="dlgTxDiag" class="na-dialog" aria-labelledby="dlgTxTitle">
+    <div class="na-dialog-head">
+      <i class="ti ti-help-circle" aria-hidden="true"></i>
+      <span id="dlgTxTitle" class="na-dialog-title" data-i18n="txDiagTitle">Диагностика очереди TX</span>
+      <button type="button" class="na-icon-btn" data-close-dialog="dlgTxDiag" aria-label="Закрыть" data-i18n-aria-label="common.close"><i class="ti ti-x" aria-hidden="true"></i></button>
+    </div>
+    <div class="na-dialog-body">
+      <p data-i18n="txDiagIntro">Очередь телеметрии проходит три фазы: filling (подготовка кадра), queued (ожидание свободного буфера сокета) и active (отправка). При сценарии tx_burst возможен рост dropped.</p>
+      <table class="na-confirm-table">
+        <tbody id="txDiagTableBody"></tbody>
+      </table>
+    </div>
+    <div class="na-dialog-foot">
+      <button type="button" class="na-btn na-btn-primary" data-close-dialog="dlgTxDiag" data-i18n="common.close">Close</button>
+    </div>
+  </dialog>
+
+  <!-- One-time API Key Secret Dialog -->
+  <dialog id="dlgKeySecret" class="na-dialog" aria-labelledby="dlgSecretTitle">
+    <div class="na-dialog-head">
+      <i class="ti ti-key" aria-hidden="true"></i>
+      <span id="dlgSecretTitle" class="na-dialog-title" data-i18n="secretTitle">Одноразовый секрет API-ключа</span>
+      <button type="button" class="na-icon-btn" data-close-dialog="dlgKeySecret" aria-label="Закрыть" data-i18n-aria-label="common.close"><i class="ti ti-x" aria-hidden="true"></i></button>
+    </div>
+    <div class="na-dialog-body cd-form-stack">
+      <p class="cd-muted-sm" data-i18n="secretWarn">Этот секрет возвращается только в ответе POST и никогда не выдаётся через GET /api/v1/keys. Сохраните его сейчас.</p>
+      <div class="cd-inline-row">
+        <input id="secretRevealInput" class="na-input na-mono cd-flex-1" type="text" readonly aria-label="One-time API secret" />
+        <button id="btnCopySecret" type="button" class="na-btn na-btn-primary">
+          <i class="ti ti-clipboard" aria-hidden="true"></i><span data-i18n="copy">Копировать</span>
+        </button>
+      </div>
+      <span id="copySecretStatus" class="cd-muted-sm"></span>
+    </div>
+    <div class="na-dialog-foot">
+      <button type="button" class="na-btn" data-close-dialog="dlgKeySecret" data-i18n="common.close">Close</button>
+    </div>
+  </dialog>
+
+  <!-- Revoke API Key Confirmation Dialog -->
+  <dialog id="dlgRevokeConfirm" class="na-dialog" aria-labelledby="dlgRevokeTitle">
+    <div class="na-dialog-head">
+      <i class="ti ti-alert-triangle" aria-hidden="true"></i>
+      <span id="dlgRevokeTitle" class="na-dialog-title" data-i18n="revokeTitle">Подтверждение отзыва ключа</span>
+      <button type="button" class="na-icon-btn" data-close-dialog="dlgRevokeConfirm" aria-label="Закрыть" data-i18n-aria-label="common.close"><i class="ti ti-x" aria-hidden="true"></i></button>
+    </div>
+    <div class="na-dialog-body">
+      <p id="revokeConfirmText"></p>
+    </div>
+    <div class="na-dialog-foot">
+      <button type="button" class="na-btn" data-close-dialog="dlgRevokeConfirm" data-i18n="cancel">Отмена</button>
+      <button id="btnConfirmRevoke" type="button" class="na-btn na-btn-danger" data-i18n="revoke">Отозвать</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>

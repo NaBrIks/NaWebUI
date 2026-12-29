@@ -1,0 +1,344 @@
+@page "/table"
+@implements IAsyncDisposable
+@inject NaUiText Text
+@inject NaConfirmService ConfirmService
+@inject NaNotificationLog Log
+@inject IJSRuntime JS
+
+<PageTitle>NaWebUI Gallery — @Text.Resolve("gallery.table.pageTitle", "NaDataTable")</PageTitle>
+
+<div class="gallery-page-fill">
+    <div class="gallery-page-head">
+        <h1>
+            <i class="ti ti-table" aria-hidden="true"></i>
+            <span>@Text.Resolve("gallery.table.heading", "NaDataTable Grid")</span>
+        </h1>
+        <span class="gallery-mini-note na-tabular">
+            @string.Format(Text.Resolve("gallery.table.subtitle", "Rows: {0} · 3 fixed action columns · Shift + border"), _rows.Count)
+        </span>
+        <span class="na-spacer"></span>
+        @if (_selected is not null)
+        {
+            <span class="gallery-mini-note na-mono">
+                @Text.Resolve("gallery.table.selected", "Selected:") #@_selected.Id (@_selected.Codec)
+            </span>
+        }
+        <button type="button"
+                class="na-btn"
+                data-tooltip="@Text.Resolve("gallery.table.resetLayoutTip", "Reset column order, widths, and visibility")"
+                @onclick="ResetTableLayoutAsync">
+            <i class="ti ti-refresh" aria-hidden="true"></i>
+            <span>@Text.Resolve("gallery.table.resetLayout", "Reset layout")</span>
+        </button>
+        <NaHelpButton Help="NaWebUI.Table.NaTableHelp.Default" />
+    </div>
+
+    <section class="na-panel gallery-table-panel">
+        <NaDataTable @ref="_tableRef"
+                     TItem="CameraStreamRecord"
+                     Items="@_rows"
+                     StorageKey="gallery.streams"
+                     RowKey="r => r.Id"
+                     SelectedRowKey="@_selected?.Id"
+                     OnRowClick="SelectRow"
+                     CanCreate="true"
+                     CreateLabel="@Text.Resolve("gallery.table.addStream", "Add stream")"
+                     CreateTooltip="@Text.Resolve("gallery.table.addStreamTip", "Create new stream record")"
+                     OnCreate="OpenCreateDialogAsync"
+                     DefaultSortKey="id"
+                     DefaultSortDirection="NaSortDirection.Ascending">
+            <NaDataTableColumn TItem="CameraStreamRecord"
+                               Key="actions"
+                               Title=""
+                               Kind="NaColumnKind.None"
+                               IsActions="true"
+                               Sortable="false"
+                               Filterable="false"
+                               Width="92px">
+                <Template Context="row">
+                    <NaActionGrid Columns="3">
+                        @if (row.CanInspect)
+                        {
+                            <button type="button"
+                                    class="na-icon-btn is-info"
+                                    aria-label="@Text.Resolve("gallery.table.inspectLabel", "Inspect")"
+                                    data-tooltip="@string.Format(Text.Resolve("gallery.table.inspectTip", "Inspect #{0}"), row.Id)"
+                                    @onclick="() => InspectRow(row)">
+                                <i class="ti ti-eye" aria-hidden="true"></i>
+                            </button>
+                        }
+                        else
+                        {
+                            <span class="na-dt-action-slot" aria-hidden="true"></span>
+                        }
+
+                        @if (row.CanEdit)
+                        {
+                            <button type="button"
+                                    class="na-icon-btn"
+                                    aria-label="@Text.Resolve("gallery.table.editLabel", "Edit")"
+                                    data-tooltip="@Text.Resolve("gallery.table.editTip", "Edit stream parameters")"
+                                    @onclick="() => OpenEditDialogAsync(row)">
+                                <i class="ti ti-pencil" aria-hidden="true"></i>
+                            </button>
+                        }
+                        else
+                        {
+                            <span class="na-dt-action-slot" aria-hidden="true"></span>
+                        }
+
+                        @if (row.CanDelete)
+                        {
+                            <button type="button"
+                                    class="na-icon-btn is-danger"
+                                    aria-label="@Text.Resolve("gallery.table.deleteLabel", "Delete")"
+                                    data-tooltip="@Text.Resolve("gallery.table.deleteTip", "Delete row (with <dialog> confirmation)")"
+                                    @onclick="() => DeleteRowAsync(row)">
+                                <i class="ti ti-trash" aria-hidden="true"></i>
+                            </button>
+                        }
+                        else
+                        {
+                            <span class="na-dt-action-slot" aria-hidden="true"></span>
+                        }
+                    </NaActionGrid>
+                </Template>
+            </NaDataTableColumn>
+
+            <NaDataTableColumn TItem="CameraStreamRecord" Key="id" Title="ID" Kind="NaColumnKind.Number" Width="56px" Value="r => r.Id" />
+            <NaDataTableColumn TItem="CameraStreamRecord" Key="name" Title="@Text.Resolve("gallery.table.colName", "Stream name")" Width="290px" Stretch="true" Value="r => r.Name" />
+            <NaDataTableColumn TItem="CameraStreamRecord" Key="zone" Title="@Text.Resolve("gallery.table.colZone", "Zone")" Kind="NaColumnKind.Select" Width="106px" Value="r => r.Zone" />
+            <NaDataTableColumn TItem="CameraStreamRecord" Key="codec" Title="@Text.Resolve("gallery.table.colCodec", "Codec")" Kind="NaColumnKind.Codec" Width="76px" Value="r => r.Codec" />
+            <NaDataTableColumn TItem="CameraStreamRecord"
+                               Key="resolution"
+                               Title="@Text.Resolve("gallery.table.colResolution", "Resolution")"
+                               Kind="NaColumnKind.Resolution"
+                               Width="122px"
+                               Value='r => r.Width.HasValue && r.Height.HasValue ? $"{r.Width}x{r.Height}" : null'>
+                <Template Context="row">
+                    <NaResolutionCell Width="row.Width" Height="row.Height" />
+                </Template>
+            </NaDataTableColumn>
+            <NaDataTableColumn TItem="CameraStreamRecord" Key="fps" Title="FPS" Kind="NaColumnKind.Number" Width="72px" Value="r => r.Fps" />
+            <NaDataTableColumn TItem="CameraStreamRecord" Key="bitrate" Title="@Text.Resolve("gallery.table.colBitrate", "Mbps")" Kind="NaColumnKind.Number" Width="82px" Value="r => r.BitrateMbps" />
+            <NaDataTableColumn TItem="CameraStreamRecord" Key="duration" Title="@Text.Resolve("gallery.table.colDuration", "Duration")" Kind="NaColumnKind.Duration" Width="104px" Value="r => r.Duration" />
+            <NaDataTableColumn TItem="CameraStreamRecord" Key="lastActive" Title="@Text.Resolve("gallery.table.colLastActive", "Last active")" Kind="NaColumnKind.Date" Width="108px" Value="r => r.LastActive" />
+            <NaDataTableColumn TItem="CameraStreamRecord" Key="status" Title="@Text.Resolve("gallery.table.colStatus", "Status")" Kind="NaColumnKind.Select" Width="122px" Value="r => r.Status">
+                <Template Context="row">
+                    <span class="@StatusClass(row.Status)">@row.Status</span>
+                </Template>
+            </NaDataTableColumn>
+            <NaDataTableColumn TItem="CameraStreamRecord"
+                               Key="recording"
+                               Title="@Text.Resolve("gallery.table.colRecording", "Rec")"
+                               Kind="NaColumnKind.Boolean"
+                               Width="72px"
+                               TrueLabel="@Text.Resolve("gallery.table.yes", "Yes")"
+                               FalseLabel="@Text.Resolve("gallery.table.no", "No")"
+                               Value="r => r.Recording" />
+        </NaDataTable>
+    </section>
+</div>
+
+<dialog class="na-dialog" @ref="_editorDialogRef" aria-label="@Text.Resolve("gallery.table.dialogAria", "Stream parameters")">
+    <div class="na-dialog-head">
+        <i class="ti @(_editingId is null ? "ti-plus" : "ti-pencil")" aria-hidden="true"></i>
+        <span class="na-dialog-title">
+            @(_editingId is null
+                ? Text.Resolve("gallery.table.newStream", "New stream")
+                : string.Format(Text.Resolve("gallery.table.editTitle", "Edit #{0}"), _editingId))
+        </span>
+        <button type="button" class="na-icon-btn" aria-label="@Text.Resolve("gallery.common.close", "Close")" @onclick="CloseEditorAsync">
+            <i class="ti ti-x" aria-hidden="true"></i>
+        </button>
+    </div>
+    <div class="na-dialog-body">
+        <div class="gallery-form-grid">
+            <label for="st-name">@Text.Resolve("gallery.table.fieldName", "Name")</label>
+            <input id="st-name" class="na-input" @bind="_editName" />
+
+            <label for="st-zone">@Text.Resolve("gallery.table.colZone", "Zone")</label>
+            <input id="st-zone" class="na-input" @bind="_editZone" />
+
+            <label for="st-codec">@Text.Resolve("gallery.table.colCodec", "Codec")</label>
+            <select id="st-codec" class="na-select" @bind="_editCodec">
+                <option value="H.264">H.264</option>
+                <option value="H.265">H.265</option>
+                <option value="AV1">AV1</option>
+            </select>
+
+            <label for="st-fps">FPS</label>
+            <input id="st-fps" class="na-input" type="number" min="1" max="120" step="1" @bind="_editFps" />
+
+            <label for="st-rec">@Text.Resolve("gallery.table.fieldRecording", "Recording")</label>
+            <input id="st-rec" type="checkbox" @bind="_editRecording" />
+        </div>
+    </div>
+    <div class="na-dialog-foot">
+        <button type="button" class="na-btn" @onclick="CloseEditorAsync">@Text.Resolve("gallery.common.cancel", "Cancel")</button>
+        <button type="button" class="na-btn na-btn-primary" @onclick="SaveEditorAsync">@Text.Resolve("gallery.table.save", "Save")</button>
+    </div>
+</dialog>
+
+@code {
+    private NaDataTable<CameraStreamRecord>? _tableRef;
+    private ElementReference _editorDialogRef;
+    private IJSObjectReference? _dialogModule;
+    private List<CameraStreamRecord> _rows = [];
+    private CameraStreamRecord? _selected;
+
+    private int? _editingId;
+    private string _editName = "";
+    private string _editZone = "Цех A";
+    private string _editCodec = "H.265";
+    private double _editFps = 30;
+    private bool _editRecording = true;
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        _rows = DemoDataFactory.CreateStreams();
+        Text.Changed += OnTextChanged;
+    }
+
+    private void SelectRow(CameraStreamRecord row) => _selected = row;
+
+    private void InspectRow(CameraStreamRecord row)
+    {
+        _selected = row;
+        Log.Add(
+            NaSeverity.Info,
+            string.Format(Text.Resolve("gallery.table.logInspect", "Inspect #{0}: {1}"), row.Id, row.Codec),
+            $"{row.Name} ({row.Width?.ToString() ?? "-"}x{row.Height?.ToString() ?? "-"}, {row.Fps?.ToString("0.#") ?? "-"} FPS)");
+    }
+
+    private async Task OpenCreateDialogAsync()
+    {
+        _editingId = null;
+        _editName = $"CAM-{_rows.Count + 1:00}";
+        _editZone = "Цех A";
+        _editCodec = "H.265";
+        _editFps = 30;
+        _editRecording = true;
+        await ShowEditorAsync();
+    }
+
+    private async Task OpenEditDialogAsync(CameraStreamRecord row)
+    {
+        _editingId = row.Id;
+        _editName = row.Name;
+        _editZone = row.Zone;
+        _editCodec = row.Codec;
+        _editFps = row.Fps ?? 30;
+        _editRecording = row.Recording;
+        await ShowEditorAsync();
+    }
+
+    private async Task ShowEditorAsync()
+    {
+        StateHasChanged();
+        try
+        {
+            _dialogModule ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/NaWebUI.Core/js/na-dialog.mjs");
+            await _dialogModule.InvokeVoidAsync("showModalDialog", _editorDialogRef);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or ObjectDisposedException or TaskCanceledException or OperationCanceledException)
+        {
+            NaJsInterop.HandleDisconnect(ex, null, nameof(ShowEditorAsync));
+        }
+    }
+
+    private async Task CloseEditorAsync()
+    {
+        try
+        {
+            if (_dialogModule is not null)
+            {
+                await _dialogModule.InvokeVoidAsync("closeModalDialog", _editorDialogRef);
+            }
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or ObjectDisposedException or TaskCanceledException or OperationCanceledException)
+        {
+            NaJsInterop.HandleDisconnect(ex, null, nameof(CloseEditorAsync));
+        }
+    }
+
+    private async Task SaveEditorAsync()
+    {
+        var name = string.IsNullOrWhiteSpace(_editName) ? Text.Resolve("gallery.table.unnamed", "Unnamed") : _editName.Trim();
+        if (_editingId is null)
+        {
+            var nextId = _rows.Count == 0 ? 1 : _rows.Max(r => r.Id) + 1;
+            var created = new CameraStreamRecord(
+                nextId, name, _editZone, _editCodec, 1920, 1080, _editFps, 12.4,
+                TimeSpan.FromMinutes(15), DateTime.Today, "Активен", _editRecording,
+                CanEdit: true, CanDelete: true, CanInspect: true);
+            _rows.Add(created);
+            _selected = created;
+            Log.Add(NaSeverity.Success, string.Format(Text.Resolve("gallery.table.logCreated", "Created stream #{0}"), nextId), name);
+        }
+        else
+        {
+            var idx = _rows.FindIndex(r => r.Id == _editingId.Value);
+            if (idx >= 0)
+            {
+                var updated = _rows[idx] with
+                {
+                    Name = name,
+                    Zone = _editZone,
+                    Codec = _editCodec,
+                    Fps = _editFps,
+                    Recording = _editRecording
+                };
+                _rows[idx] = updated;
+                _selected = updated;
+                Log.Add(NaSeverity.Success, string.Format(Text.Resolve("gallery.table.logUpdated", "Updated stream #{0}"), updated.Id), name);
+            }
+        }
+
+        await CloseEditorAsync();
+    }
+
+    private async Task DeleteRowAsync(CameraStreamRecord row)
+    {
+        var accepted = await ConfirmService.ConfirmAsync(new NaConfirmRequest(
+            Text.Resolve("gallery.table.deleteTitle", "Delete stream record?"),
+            Text.Resolve("gallery.table.deleteBody", "The record will be removed from the demo list."),
+            Text.Resolve("gallery.common.delete", "Delete"),
+            Text.Resolve("gallery.common.cancel", "Cancel"),
+            IsDestructive: true,
+            Items: [new($"#{row.Id} {row.Name}", $"{row.Codec} · {row.Zone}")]));
+
+        if (!accepted)
+        {
+            return;
+        }
+
+        _rows.RemoveAll(r => r.Id == row.Id);
+        if (_selected?.Id == row.Id)
+        {
+            _selected = null;
+        }
+
+        Log.Add(NaSeverity.Warning, string.Format(Text.Resolve("gallery.table.logDeleted", "Deleted stream #{0}"), row.Id), row.Name);
+    }
+
+    private Task ResetTableLayoutAsync() => _tableRef is not null ? _tableRef.ResetLayoutAsync() : Task.CompletedTask;
+
+    private static string StatusClass(string status) => status switch
+    {
+        "Активен" => "gallery-badge-active",
+        "Предупреждение" => "gallery-badge-warn",
+        "Ошибка" => "gallery-badge-danger",
+        _ => "gallery-badge-info"
+    };
+
+    private void OnTextChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        Text.Changed -= OnTextChanged;
+        await NaJsInterop.DisposeSafeAsync(_dialogModule);
+    }
+}

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <Description>Direction B composable command ribbon with JSON-serializable RibbonDocument, Start/End tab alignment, HeaderContent slot, context menu delegation, and layout editor for NaWebUI.</Description>
+    <RootNamespace>NaWebUI.Ribbon</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\NaWebUI.Core\NaWebUI.Core.csproj" />
+    <ProjectReference Include="..\NaWebUI.Tooltip\NaWebUI.Tooltip.csproj" />
+  </ItemGroup>
+</Project>

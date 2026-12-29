@@ -1,0 +1,571 @@
+/* NaWebUI.Graph — Layer 4 component styles (Layer 2 --na-* tokens only) */
+
+.na-gv {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+  background: var(--na-bg-canvas);
+  color: var(--na-fg);
+  border: 1px solid var(--na-border);
+  border-radius: var(--na-panel-radius, 0px);
+  font-family: var(--na-active-font);
+  overflow: hidden;
+  user-select: none;
+  box-sizing: border-box;
+}
+
+.na-gv *,
+.na-gv *::before,
+.na-gv *::after {
+  box-sizing: border-box;
+}
+
+.na-gv-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--na-space, 6px);
+  flex: 0 0 auto;
+  min-height: var(--na-topbar-height);
+  padding: var(--na-control-y, 2px) var(--na-cell-x, 7px);
+  background: var(--na-bg-surface);
+  border-bottom: 1px solid var(--na-border);
+}
+
+.na-gv-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: var(--na-space, 6px);
+  min-width: 0;
+}
+
+.na-gv-toolbar-settings {
+  flex-wrap: wrap;
+}
+
+.na-gv-toolbar-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+}
+
+.na-gv-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--na-row-gap, 3px);
+  flex: 0 0 auto;
+}
+
+.na-gv-field-label {
+  font-size: var(--na-text-xs);
+  color: var(--na-fg-muted);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.na-gv-seg {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--na-border-light);
+  border-radius: var(--na-radius-sm, 3px);
+  background: var(--na-bg-canvas);
+  overflow: hidden;
+}
+
+.na-gv-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: calc(var(--na-icon-hit) + 2px);
+  padding: var(--na-control-y) var(--na-control-x);
+  border: 0;
+  border-right: 1px solid var(--na-border-subtle);
+  background: transparent;
+  color: var(--na-fg-muted);
+  font-family: inherit;
+  font-size: var(--na-text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  line-height: var(--na-line-height);
+}
+
+.na-gv-seg-btn:last-child {
+  border-right: 0;
+}
+
+.na-gv-seg-btn:hover {
+  background: var(--na-bg-row-hover);
+  color: var(--na-fg);
+}
+
+.na-gv-seg-btn.is-active {
+  background: var(--na-accent-bg-subtle);
+  color: var(--na-accent-hover);
+  font-weight: 600;
+}
+
+.na-gv-seg-btn:focus-visible {
+  outline: 2px solid var(--na-accent-solid);
+  outline-offset: -2px;
+}
+
+.na-gv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: calc(var(--na-icon-hit) + 4px);
+  min-width: calc(var(--na-icon-hit) + 4px);
+  padding: var(--na-control-y) var(--na-control-x);
+  border: 1px solid var(--na-border-light);
+  border-radius: var(--na-radius-sm, 3px);
+  background: var(--na-bg-canvas);
+  color: var(--na-fg);
+  font-family: inherit;
+  font-size: var(--na-text-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  line-height: var(--na-line-height);
+}
+
+.na-gv-btn:hover {
+  background: var(--na-bg-row-hover);
+  border-color: var(--na-accent-border-subtle);
+  color: var(--na-accent-hover);
+}
+
+.na-gv-btn:focus-visible {
+  outline: 2px solid var(--na-accent-solid);
+  outline-offset: -1px;
+}
+
+.na-gv-stage {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 180px;
+  overflow: hidden;
+  background: var(--na-bg-canvas);
+}
+
+.na-gv-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.na-gv-svg:active {
+  cursor: grabbing;
+}
+
+.na-gv-camera {
+  --na-gv-stroke-k: 1;
+}
+
+/* Regions (Chaikin organic contours + Crown Pill) */
+.na-gv-region {
+  transition: opacity 0.14s ease;
+}
+
+.na-gv-region-hull {
+  fill: var(--na-gv-reg-bg, var(--na-accent-bg-subtle));
+  fill-opacity: 0.48;
+  stroke: var(--na-gv-reg-stroke, var(--na-accent-border-subtle));
+  stroke-width: calc(1.4px * var(--na-gv-stroke-k, 1));
+  stroke-dasharray: 5 3;
+}
+
+.na-gv-region.is-selected .na-gv-region-hull {
+  fill-opacity: 0.72;
+  stroke: var(--na-gv-reg-solid, var(--na-accent-solid));
+  stroke-dasharray: none;
+}
+
+.na-gv-crown {
+  cursor: grab;
+}
+
+.na-gv-crown:active {
+  cursor: grabbing;
+}
+
+.na-gv-crown-pill {
+  fill: var(--na-bg-surface);
+  stroke: var(--na-gv-reg-stroke, var(--na-border));
+  stroke-width: calc(1.2px * var(--na-gv-stroke-k, 1));
+}
+
+.na-gv-region.is-selected .na-gv-crown-pill {
+  fill: var(--na-gv-reg-bg, var(--na-accent-bg-subtle));
+  stroke: var(--na-gv-reg-solid, var(--na-accent-solid));
+}
+
+.na-gv-crown-text {
+  fill: var(--na-gv-reg-fg, var(--na-fg));
+  font-size: 11px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* Edges */
+.na-gv-edge {
+  transition: opacity 0.14s ease;
+}
+
+.na-gv-edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: calc(15px * var(--na-gv-hit-k, 1));
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.na-gv-edge-line {
+  fill: none;
+  stroke: var(--na-gv-edge-color, var(--na-fg-muted));
+  stroke-width: calc(var(--na-gv-ew, 1.5px) * var(--na-gv-stroke-k, 1));
+  stroke-opacity: 0.82;
+}
+
+.na-gv-edge.is-active .na-gv-edge-line,
+.na-gv-edge:hover .na-gv-edge-line {
+  stroke-opacity: 1;
+}
+
+.na-gv-edge.is-selected .na-gv-edge-line {
+  stroke-opacity: 1;
+  stroke-width: calc((var(--na-gv-ew, 1.5px) + 1.4px) * var(--na-gv-stroke-k, 1));
+}
+
+.na-gv-edge.is-dimmed {
+  opacity: 0.16;
+}
+
+.na-gv-edge-label-wrap {
+  cursor: pointer;
+  transition: opacity 0.14s ease;
+}
+
+.na-gv-edge-label-wrap.is-dimmed {
+  opacity: 0.18;
+}
+
+.na-gv-edge-pill {
+  fill: var(--na-bg-surface);
+  stroke: var(--na-border);
+  stroke-width: calc(1px * var(--na-gv-stroke-k, 1));
+}
+
+.na-gv-edge-label-wrap.na-gv-label-glass .na-gv-edge-pill {
+  fill: var(--na-bg-canvas);
+  fill-opacity: 0.80;
+  stroke: var(--na-gv-edge-color, var(--na-border));
+  stroke-opacity: 0.58;
+  backdrop-filter: blur(4px);
+}
+
+.na-gv-edge-label-wrap.na-gv-label-solid .na-gv-edge-pill {
+  fill: var(--na-bg-surface);
+  fill-opacity: 0.98;
+  stroke: var(--na-gv-edge-color, var(--na-border));
+}
+
+.na-gv-edge-label-wrap.na-gv-label-minimal .na-gv-edge-pill {
+  fill: transparent;
+  stroke: transparent;
+}
+
+.na-gv-edge-label-wrap.na-gv-label-minimal .na-gv-edge-dot {
+  display: none;
+}
+
+.na-gv-edge-label-wrap.na-gv-label-minimal .na-gv-edge-label {
+  stroke: var(--na-bg-canvas);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+  fill: var(--na-fg);
+}
+
+.na-gv-edge-dot {
+  fill: var(--na-gv-edge-color, var(--na-fg-muted));
+  pointer-events: none;
+}
+
+.na-gv-edge-label-wrap.is-active .na-gv-edge-pill,
+.na-gv-edge-label-wrap:hover .na-gv-edge-pill {
+  stroke: var(--na-gv-edge-color, var(--na-accent-solid));
+  stroke-opacity: 1;
+  stroke-width: calc(1.6px * var(--na-gv-stroke-k, 1));
+}
+
+.na-gv-edge-label {
+  fill: var(--na-fg);
+  font-family: var(--na-font-mono);
+  font-size: 10px;
+  pointer-events: none;
+}
+
+.na-gv-btn.is-dirty {
+  background: var(--na-accent-bg-subtle);
+  border-color: var(--na-accent-solid);
+  color: var(--na-accent-hover);
+  font-weight: 600;
+}
+
+.na-gv-node-compact .na-gv-node-box {
+  rx: 12;
+}
+
+/* Nodes */
+.na-gv-node {
+  cursor: pointer;
+  transition: opacity 0.14s ease;
+}
+
+.na-gv-node-box {
+  fill: var(--na-bg-surface);
+  stroke: var(--na-border);
+  stroke-width: calc(1.2px * var(--na-gv-stroke-k, 1));
+}
+
+.na-gv-node:hover .na-gv-node-box {
+  fill: var(--na-bg-surface-alt);
+  stroke: var(--na-accent-border-subtle);
+}
+
+.na-gv-node.is-selected .na-gv-node-box {
+  fill: var(--na-bg-row-selected);
+  stroke: var(--na-accent-solid);
+  stroke-width: calc(2px * var(--na-gv-stroke-k, 1));
+}
+
+.na-gv-node.is-dimmed {
+  opacity: 0.22;
+}
+
+.na-gv-node-bar {
+  fill: var(--na-gv-node-accent, var(--na-accent-solid));
+}
+
+.na-gv-node-title {
+  fill: var(--na-fg);
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.na-gv-node-sub {
+  fill: var(--na-fg-muted);
+  font-family: var(--na-font-mono);
+  font-size: 10px;
+  pointer-events: none;
+}
+
+.na-gv-node-pin {
+  fill: var(--na-accent-solid);
+  pointer-events: none;
+}
+
+/* Semantic status color mappings via Layer 2 tokens */
+.na-gv-tone-accent {
+  --na-gv-node-accent: var(--na-accent-solid);
+  --na-gv-edge-color: var(--na-accent-solid);
+  --na-gv-reg-bg: var(--na-accent-bg-subtle);
+  --na-gv-reg-stroke: var(--na-accent-border-subtle);
+  --na-gv-reg-solid: var(--na-accent-solid);
+  --na-gv-reg-fg: var(--na-accent-hover);
+}
+
+.na-gv-tone-info {
+  --na-gv-node-accent: var(--na-info-solid);
+  --na-gv-edge-color: var(--na-info-solid);
+  --na-gv-reg-bg: var(--na-info-bg-subtle);
+  --na-gv-reg-stroke: var(--na-info-border-subtle);
+  --na-gv-reg-solid: var(--na-info-solid);
+  --na-gv-reg-fg: var(--na-info-fg);
+}
+
+.na-gv-tone-success {
+  --na-gv-node-accent: var(--na-success-solid);
+  --na-gv-edge-color: var(--na-success-solid);
+  --na-gv-reg-bg: var(--na-success-bg-subtle);
+  --na-gv-reg-stroke: var(--na-success-border-subtle);
+  --na-gv-reg-solid: var(--na-success-solid);
+  --na-gv-reg-fg: var(--na-success-fg);
+}
+
+.na-gv-tone-warning {
+  --na-gv-node-accent: var(--na-warning-solid);
+  --na-gv-edge-color: var(--na-warning-solid);
+  --na-gv-reg-bg: var(--na-warning-bg-subtle);
+  --na-gv-reg-stroke: var(--na-warning-border-subtle);
+  --na-gv-reg-solid: var(--na-warning-solid);
+  --na-gv-reg-fg: var(--na-warning-fg);
+}
+
+.na-gv-tone-danger {
+  --na-gv-node-accent: var(--na-danger-solid);
+  --na-gv-edge-color: var(--na-danger-solid);
+  --na-gv-reg-bg: var(--na-danger-bg-subtle);
+  --na-gv-reg-stroke: var(--na-danger-border-subtle);
+  --na-gv-reg-solid: var(--na-danger-solid);
+  --na-gv-reg-fg: var(--na-danger-fg);
+}
+
+.na-gv-tone-neutral {
+  --na-gv-node-accent: var(--na-neutral-solid);
+  --na-gv-edge-color: var(--na-neutral-solid);
+  --na-gv-reg-bg: var(--na-neutral-bg-subtle);
+  --na-gv-reg-stroke: var(--na-neutral-border-subtle);
+  --na-gv-reg-solid: var(--na-neutral-solid);
+  --na-gv-reg-fg: var(--na-neutral-fg);
+}
+
+/* Pluggable focus & selection styles */
+.na-gv-focus-shadow .na-gv-node.is-selected .na-gv-node-box,
+.na-gv-focus-shadow .na-gv-edge.is-selected .na-gv-edge-line {
+  filter: drop-shadow(0 4px 10px color-mix(in srgb, var(--na-accent-solid) 38%, transparent));
+}
+
+.na-gv-focus-glow .na-gv-node.is-selected .na-gv-node-box,
+.na-gv-focus-glow .na-gv-edge.is-selected .na-gv-edge-line {
+  filter: drop-shadow(0 0 6px var(--na-accent-solid)) drop-shadow(0 0 12px color-mix(in srgb, var(--na-accent-solid) 45%, transparent));
+}
+
+.na-gv-focus-outline .na-gv-node.is-selected .na-gv-node-box {
+  stroke: var(--na-accent-solid);
+  stroke-width: calc(2.4px * var(--na-gv-stroke-k, 1));
+  stroke-dasharray: 6 3;
+}
+
+.na-gv-focus-outline .na-gv-edge.is-selected .na-gv-edge-line {
+  stroke: var(--na-accent-solid);
+  stroke-dasharray: 7 3;
+}
+
+.na-gv-edge-label-wrap.is-selected .na-gv-edge-pill {
+  stroke: var(--na-accent-solid);
+  stroke-opacity: 1;
+  stroke-width: calc(1.8px * var(--na-gv-stroke-k, 1));
+}
+
+/* Non-rect shapes minor polish */
+.na-gv-shape-circle .na-gv-node-title,
+.na-gv-shape-diamond .na-gv-node-title,
+.na-gv-shape-trapezoid .na-gv-node-title,
+.na-gv-shape-pill .na-gv-node-title {
+  letter-spacing: 0.01em;
+}
+
+/* Optional editor plugin visuals (na-graph-editor.mjs) */
+.na-gv-handles {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.na-gv.is-editable .na-gv-node:hover .na-gv-handles,
+.na-gv.is-editable .na-gv-node.is-selected .na-gv-handles,
+.na-gv.is-editable.is-connecting .na-gv-handles,
+.na-gv.is-editable.is-handles-always .na-gv-handles {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.na-gv-handle {
+  fill: var(--na-bg-surface);
+  stroke: var(--na-accent-solid);
+  stroke-width: calc(1.8px * var(--na-gv-stroke-k, 1));
+  cursor: crosshair;
+  transition: transform 0.1s ease, fill 0.1s ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.na-gv-handle:hover {
+  fill: var(--na-accent-solid);
+  transform: scale(1.35);
+}
+
+.na-gv-draft-wire {
+  fill: none;
+  stroke: var(--na-accent-solid);
+  stroke-width: calc(2px * var(--na-gv-stroke-k, 1));
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
+
+.na-gv-snap-ring {
+  fill: color-mix(in srgb, var(--na-accent-solid) 20%, transparent);
+  stroke: var(--na-accent-solid);
+  stroke-width: calc(1.8px * var(--na-gv-stroke-k, 1));
+  pointer-events: none;
+}
+
+.na-gv-node.is-connect-invalid {
+  opacity: 0.32;
+}
+
+.na-gv-node.is-connect-valid .na-gv-node-box {
+  stroke: var(--na-accent-solid);
+  stroke-dasharray: 5 3;
+}
+
+.na-gv-node.is-reparenting .na-gv-node-box {
+  stroke: var(--na-accent-solid);
+  stroke-width: calc(2.2px * var(--na-gv-stroke-k, 1));
+  stroke-dasharray: 4 2;
+}
+
+.na-gv-region.is-drop-target .na-gv-region-hull {
+  fill-opacity: 0.78;
+  stroke: var(--na-accent-solid);
+  stroke-width: calc(2.6px * var(--na-gv-stroke-k, 1));
+  stroke-dasharray: none;
+}
+
+.na-gv-region.is-detach-source .na-gv-region-hull {
+  stroke: var(--na-warning-solid);
+  stroke-dasharray: 6 4;
+  fill-opacity: 0.28;
+}
+
+.na-gv-reparent-badge {
+  pointer-events: none;
+}
+
+.na-gv-reparent-pill {
+  fill: var(--na-bg-surface);
+  stroke: var(--na-border);
+  stroke-width: calc(1.4px * var(--na-gv-stroke-k, 1));
+}
+
+.na-gv-reparent-badge.is-attach .na-gv-reparent-pill {
+  fill: var(--na-accent-bg-subtle);
+  stroke: var(--na-accent-solid);
+}
+
+.na-gv-reparent-badge.is-detach .na-gv-reparent-pill {
+  fill: var(--na-warning-bg-subtle);
+  stroke: var(--na-warning-solid);
+}
+
+.na-gv-reparent-text {
+  fill: var(--na-fg);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.na-gv-marquee {
+  fill: color-mix(in srgb, var(--na-accent-solid) 14%, transparent);
+  stroke: var(--na-accent-solid);
+  stroke-width: calc(1.4px * var(--na-gv-stroke-k, 1));
+  stroke-dasharray: 5 3;
+  pointer-events: none;
+}

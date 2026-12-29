@@ -1,0 +1,7 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div @ref="_container"
+     class="na-tl-host @CssClass"
+     style="@($"height:{HeightPx}px")"
+     aria-label="@(string.IsNullOrWhiteSpace(Title) ? "Timeline" : Title)"></div>

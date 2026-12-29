@@ -1,0 +1,240 @@
+@implements IAsyncDisposable
+@inject NaAppearanceState Appearance
+@inject NaUiText Text
+@inject IJSRuntime JS
+
+<details class="na-appearance" @ref="_detailsRef">
+    <summary data-tooltip="@Text.Resolve("na.appearance.tooltip", "Theme, density, font size, panel boundaries, language, and tooltips")"
+             aria-label="@Text.Resolve("na.appearance.title", "Appearance")">
+        <i class="ti ti-palette" aria-hidden="true"></i>
+        <span>@ThemeLabel · @Appearance.DensityToken.ToUpperInvariant()</span>
+    </summary>
+    <div class="na-appearance-popover" role="menu">
+        <div>
+            <div class="na-appearance-section-title">@Text.Resolve("na.appearance.lightThemes", "Light themes")</div>
+            <div class="na-appearance-grid">
+                @foreach (var theme in NaThemeCatalog.ByFamily(NaThemeFamily.Light))
+                {
+                    @RenderThemeButton(theme)
+                }
+            </div>
+        </div>
+        <div>
+            <div class="na-appearance-section-title">@Text.Resolve("na.appearance.darkThemes", "Dark themes")</div>
+            <div class="na-appearance-grid">
+                @foreach (var theme in NaThemeCatalog.ByFamily(NaThemeFamily.Dark))
+                {
+                    @RenderThemeButton(theme)
+                }
+            </div>
+        </div>
+        <div>
+            <div class="na-appearance-section-title">@Text.Resolve("na.appearance.seasonalThemes", "Seasonal themes")</div>
+            <div class="na-appearance-grid">
+                @foreach (var theme in NaThemeCatalog.ByFamily(NaThemeFamily.Seasonal))
+                {
+                    @RenderThemeButton(theme)
+                }
+            </div>
+        </div>
+        <div>
+            <div class="na-appearance-section-title">@Text.Resolve("na.appearance.density", "Density")</div>
+            <div class="na-appearance-list">
+                @RenderDensityButton(NaDensity.Nano, Text.Resolve("na.density.nano", "Nano"), "ti ti-baseline-density-small")
+                @RenderDensityButton(NaDensity.Mini, Text.Resolve("na.density.mini", "Mini"), "ti ti-baseline-density-medium")
+                @RenderDensityButton(NaDensity.Norm, Text.Resolve("na.density.norm", "Norm"), "ti ti-baseline-density-large")
+            </div>
+        </div>
+        <div>
+            <div class="na-appearance-section-title">@Text.Resolve("na.appearance.fontSize", "Font size")</div>
+            <div class="na-appearance-grid">
+                @RenderFontScaleButton(NaFontScale.ExtraSmall, "xs", Text.Resolve("na.font.xs", "XS · 12px"))
+                @RenderFontScaleButton(NaFontScale.Small, "sm", Text.Resolve("na.font.sm", "SM · 13px"))
+                @RenderFontScaleButton(NaFontScale.Medium, "md", Text.Resolve("na.font.md", "MD · 14px"))
+                @RenderFontScaleButton(NaFontScale.Large, "lg", Text.Resolve("na.font.lg", "LG · 16px"))
+                @RenderFontScaleButton(NaFontScale.ExtraLarge, "xl", Text.Resolve("na.font.xl", "XL · 24px"))
+                @RenderFontScaleButton(NaFontScale.Huge, "xxl", Text.Resolve("na.font.xxl", "XXL · 32px"))
+            </div>
+        </div>
+        <div>
+            <div class="na-appearance-section-title">@Text.Resolve("na.appearance.panels", "Panel boundaries")</div>
+            <div class="na-appearance-list">
+                @RenderSchemeButton(NaPanelScheme.Compact, "compact", Text.Resolve("na.scheme.compact", "Compact"))
+                @RenderSchemeButton(NaPanelScheme.Rounded, "rounded", Text.Resolve("na.scheme.rounded", "Rounded"))
+                @RenderSchemeButton(NaPanelScheme.Square, "square", Text.Resolve("na.scheme.square", "Square"))
+            </div>
+        </div>
+        <div>
+            <div class="na-appearance-section-title">@Text.Resolve("na.appearance.language", "Language")</div>
+            <div class="na-appearance-grid">
+                @foreach (var loc in NaLocaleCatalog.All)
+                {
+                    var active = string.Equals(Text.Language, loc.Code, StringComparison.OrdinalIgnoreCase);
+                    <button type="button"
+                            class="na-appearance-item"
+                            role="menuitemradio"
+                            aria-checked="@(active ? "true" : "false")"
+                            data-na-lang-choice="@loc.Code"
+                            @onclick="async () => await Appearance.SetLanguageAsync(loc.Code, JS)">
+                        <span class="na-mono" style="font-weight:600;">@loc.Label</span>
+                        <span>@loc.NativeName</span>
+                        <span class="na-appearance-check">
+                            @if (active)
+                            {
+                                <i class="ti ti-check" aria-hidden="true"></i>
+                            }
+                        </span>
+                    </button>
+                }
+            </div>
+        </div>
+        <div>
+            <button type="button"
+                    class="na-appearance-item"
+                    role="switch"
+                    aria-checked="@(Appearance.TooltipsEnabled ? "true" : "false")"
+                    @onclick="ToggleTooltipsAsync">
+                <i class="@(Appearance.TooltipsEnabled ? "ti ti-eye" : "ti ti-eye-off")" aria-hidden="true"></i>
+                <span>@Text.Resolve("na.appearance.showTooltips", "Show tooltips")</span>
+                <span class="na-appearance-check">
+                    @if (Appearance.TooltipsEnabled)
+                    {
+                        <i class="ti ti-check" aria-hidden="true"></i>
+                    }
+                </span>
+            </button>
+        </div>
+    </div>
+</details>
+
+@code {
+    private ElementReference _detailsRef;
+    private IJSObjectReference? _module;
+
+    private string ThemeLabel => Text.Resolve($"na.theme.{Appearance.CurrentTheme.Id}", Text.Pick(Appearance.CurrentTheme.NameRu, Appearance.CurrentTheme.NameEn));
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        Appearance.Changed += OnStateChanged;
+        Text.Changed += OnStateChanged;
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/NaWebUI.Core/js/na-dialog.mjs");
+            await _module.InvokeVoidAsync("bindAppearanceMenu", _detailsRef);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or ObjectDisposedException or TaskCanceledException or OperationCanceledException)
+        {
+            NaJsInterop.HandleDisconnect(ex, null, nameof(NaAppearanceMenu));
+        }
+    }
+
+    private RenderFragment RenderThemeButton(NaThemeDefinition theme) => __builder =>
+    {
+        var active = string.Equals(Appearance.Theme, theme.Id, StringComparison.OrdinalIgnoreCase);
+        <button type="button"
+                class="na-appearance-item"
+                role="menuitemradio"
+                aria-checked="@(active ? "true" : "false")"
+                data-na-theme-choice="@theme.Id"
+                @onclick="async () => await Appearance.SetThemeAsync(theme.Id, JS)">
+            @if (!string.IsNullOrEmpty(theme.TablerIcon))
+            {
+                <i class="@theme.TablerIcon" aria-hidden="true"></i>
+            }
+            else if (!string.IsNullOrEmpty(theme.SvgIcon))
+            {
+                <img class="na-theme-svg" src="@($"./_content/NaWebUI.Core/icons/svg/{theme.SvgIcon}")" alt="" aria-hidden="true" />
+            }
+            <span>@Text.Resolve($"na.theme.{theme.Id}", Text.Pick(theme.NameRu, theme.NameEn))</span>
+            <span class="na-appearance-check">
+                @if (active)
+                {
+                    <i class="ti ti-check" aria-hidden="true"></i>
+                }
+            </span>
+        </button>
+    };
+
+    private RenderFragment RenderDensityButton(NaDensity density, string label, string icon) => __builder =>
+    {
+        var active = Appearance.Density == density;
+        <button type="button"
+                class="na-appearance-item"
+                role="menuitemradio"
+                aria-checked="@(active ? "true" : "false")"
+                data-na-density-choice="@density.ToString().ToLowerInvariant()"
+                @onclick="async () => await Appearance.SetDensityAsync(density, JS)">
+            <i class="@icon" aria-hidden="true"></i>
+            <span>@label</span>
+            <span class="na-appearance-check">
+                @if (active)
+                {
+                    <i class="ti ti-check" aria-hidden="true"></i>
+                }
+            </span>
+        </button>
+    };
+
+    private RenderFragment RenderFontScaleButton(NaFontScale fontScale, string token, string label) => __builder =>
+    {
+        var active = Appearance.FontScale == fontScale;
+        <button type="button"
+                class="na-appearance-item"
+                role="menuitemradio"
+                aria-checked="@(active ? "true" : "false")"
+                data-na-font-choice="@token"
+                @onclick="async () => await Appearance.SetFontScaleAsync(fontScale, JS)">
+            <i class="ti ti-text-size" aria-hidden="true"></i>
+            <span>@label</span>
+            <span class="na-appearance-check">
+                @if (active)
+                {
+                    <i class="ti ti-check" aria-hidden="true"></i>
+                }
+            </span>
+        </button>
+    };
+
+    private RenderFragment RenderSchemeButton(NaPanelScheme scheme, string token, string label) => __builder =>
+    {
+        var active = Appearance.PanelScheme == scheme;
+        <button type="button"
+                class="na-appearance-item"
+                role="menuitemradio"
+                aria-checked="@(active ? "true" : "false")"
+                data-na-scheme-choice="@token"
+                @onclick="async () => await Appearance.SetPanelSchemeAsync(scheme, JS)">
+            <span class="na-panel-scheme-sample" data-sample="@token" aria-hidden="true"><i></i><i></i></span>
+            <span>@label</span>
+            <span class="na-appearance-check">
+                @if (active)
+                {
+                    <i class="ti ti-check" aria-hidden="true"></i>
+                }
+            </span>
+        </button>
+    };
+
+    private Task ToggleTooltipsAsync() => Appearance.SetTooltipsAsync(!Appearance.TooltipsEnabled, JS).AsTask();
+
+    private void OnStateChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        Appearance.Changed -= OnStateChanged;
+        Text.Changed -= OnStateChanged;
+        await NaJsInterop.DisposeSafeAsync(_module);
+    }
+}

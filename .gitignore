@@ -1,0 +1,20 @@
+# Local-only handoff specs and consumer registry (never commit)
+/local/
+local-consumers.json
+
+# .NET build & test outputs
+bin/
+obj/
+artifacts/
+TestResults/
+*.nupkg
+*.snupkg
+
+# JS / tooling / IDE
+node_modules/
+.vs/
+.idea/
+*.user
+*.suo
+playwright-report/
+test-results/

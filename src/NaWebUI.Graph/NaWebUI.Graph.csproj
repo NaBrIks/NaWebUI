@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <Description>Zero-dependency interactive SVG node/edge graph with obstacle-avoiding Bezier routing, layered/radial/grouped/circular/elastic layouts, Chaikin contour regions, and SVG/PNG export for NaWebUI.</Description>
+    <RootNamespace>NaWebUI.Graph</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\NaWebUI.Core\NaWebUI.Core.csproj" />
+    <ProjectReference Include="..\NaWebUI.Tooltip\NaWebUI.Tooltip.csproj" />
+  </ItemGroup>
+</Project>

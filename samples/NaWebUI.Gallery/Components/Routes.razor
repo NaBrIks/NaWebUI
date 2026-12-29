@@ -1,0 +1,23 @@
+<Router AppAssembly="typeof(Program).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)" />
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <PageTitle>NaWebUI Gallery</PageTitle>
+        <LayoutView Layout="typeof(MainLayout)">
+            <section class="na-panel gallery-card">
+                <div class="na-panel-head">
+                    <i class="ti ti-compass-off" aria-hidden="true"></i>
+                    <span>Страница не найдена</span>
+                </div>
+                <div class="gallery-card-body">
+                    <a class="na-btn na-btn-primary" href="/">
+                        <i class="ti ti-home" aria-hidden="true"></i>
+                        <span>На главную</span>
+                    </a>
+                </div>
+            </section>
+        </LayoutView>
+    </NotFound>
+</Router>

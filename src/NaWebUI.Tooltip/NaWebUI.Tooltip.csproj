@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <Description>Declarative data-tooltip host with >= 32px clearance, focus/blur cleanup, Escape handling, and top-layer popover support for NaWebUI.</Description>
+    <RootNamespace>NaWebUI.Tooltip</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\NaWebUI.Core\NaWebUI.Core.csproj" />
+  </ItemGroup>
+</Project>

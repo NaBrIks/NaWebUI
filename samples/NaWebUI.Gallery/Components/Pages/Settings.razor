@@ -1,0 +1,157 @@
+@page "/settings"
+@implements IDisposable
+@inject NaAppearanceState Appearance
+@inject GalleryShellState ShellState
+@inject NaUiText Text
+@inject NaConfirmService ConfirmService
+@inject NaNotificationLog Log
+@inject IJSRuntime JS
+
+<PageTitle>NaWebUI Gallery — @Text.Resolve("gallery.nav.settings", "Settings")</PageTitle>
+
+<div class="gallery-page-head">
+    <h1>
+        <i class="ti ti-settings" aria-hidden="true"></i>
+        <span>@Text.Resolve("gallery.settings.heading", "Settings & About")</span>
+    </h1>
+    <span class="na-spacer"></span>
+    <button type="button"
+            class="na-btn na-btn-danger"
+            data-tooltip="@Text.Resolve("gallery.settings.resetAllTip", "Reset theme, density, panel scheme, shell mode, and table column layout")"
+            @onclick="ResetAllAsync">
+        <i class="ti ti-restore" aria-hidden="true"></i>
+        <span>@Text.Resolve("gallery.settings.resetAll", "Reset saved layout")</span>
+    </button>
+</div>
+
+<div class="gallery-overview-grid">
+    <section class="na-panel gallery-card">
+        <div class="na-panel-head">
+            <i class="ti ti-adjustments" aria-hidden="true"></i>
+            <span>@Text.Resolve("gallery.settings.configTitle", "Active configuration")</span>
+        </div>
+        <div class="gallery-card-body">
+            <table class="gallery-settings-table">
+                <tbody>
+                    <tr>
+                        <td>@Text.Resolve("gallery.settings.storagePrefix", "Storage prefix")</td>
+                        <td class="na-mono">@Appearance.StoragePrefix</td>
+                    </tr>
+                    <tr>
+                        <td>@Text.Resolve("gallery.settings.activeTheme", "Active theme")</td>
+                        <td class="na-mono">@Appearance.Theme (@Text.Resolve($"gallery.theme.{Appearance.CurrentTheme.Id}", Appearance.CurrentTheme.NameEn))</td>
+                    </tr>
+                    <tr>
+                        <td>@Text.Resolve("gallery.settings.density", "Density")</td>
+                        <td class="na-mono">@Appearance.DensityToken</td>
+                    </tr>
+                    <tr>
+                        <td>@Text.Resolve("gallery.settings.fontScale", "Font scale")</td>
+                        <td class="na-mono">@Appearance.FontScaleToken</td>
+                    </tr>
+                    <tr>
+                        <td>@Text.Resolve("gallery.settings.panelScheme", "Panel scheme")</td>
+                        <td class="na-mono">@Appearance.PanelSchemeToken</td>
+                    </tr>
+                    <tr>
+                        <td>@Text.Resolve("gallery.settings.tooltips", "Tooltips")</td>
+                        <td class="na-mono">@(Appearance.TooltipsEnabled ? "enabled" : "disabled")</td>
+                    </tr>
+                    <tr>
+                        <td>@Text.Resolve("gallery.settings.shellMode", "Shell mode")</td>
+                        <td>
+                            <div class="na-seg">
+                                <button type="button" aria-pressed="@(ShellState.Mode == GalleryShellMode.Classic ? "true" : "false")" @onclick="async () => await ShellState.SetModeAsync(GalleryShellMode.Classic, JS)">Classic</button>
+                                <button type="button" aria-pressed="@(ShellState.Mode == GalleryShellMode.Ribbon ? "true" : "false")" @onclick="async () => await ShellState.SetModeAsync(GalleryShellMode.Ribbon, JS)">Ribbon</button>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="na-panel gallery-card">
+        <div class="na-panel-head">
+            <i class="ti ti-packages" aria-hidden="true"></i>
+            <span>@Text.Resolve("gallery.settings.packagesTitle", "Referenced RCL packages (net11.0)")</span>
+        </div>
+        <div class="gallery-card-body" style="padding:0;">
+            <table class="gallery-settings-table">
+                <thead>
+                    <tr>
+                        <th>@Text.Resolve("gallery.settings.colPackage", "Package")</th>
+                        <th>@Text.Resolve("gallery.settings.colVersion", "Version")</th>
+                        <th>@Text.Resolve("gallery.settings.colRole", "Role")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var pkg in Packages)
+                    {
+                        <tr>
+                            <td class="na-mono">@pkg.Name</td>
+                            <td class="na-mono">0.1.0</td>
+                            <td>@Text.Resolve(pkg.Key, pkg.Fallback)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+@code {
+    private static readonly (string Name, string Key, string Fallback)[] Packages =
+    [
+        ("NaWebUI.Core", "gallery.pkg.core", "Tokens, 14 themes, dialogs, notification slot"),
+        ("NaWebUI.Tooltip", "gallery.pkg.tooltip", "Custom data-tooltip host (>= 32px)"),
+        ("NaWebUI.Shell", "gallery.pkg.shell", "Direction A: classic NaAppShell"),
+        ("NaWebUI.Ribbon", "gallery.pkg.ribbon", "Direction B: composable NaRibbon"),
+        ("NaWebUI.Table", "gallery.pkg.table", "Dense NaDataTable and filters"),
+        ("NaWebUI.ImageViewer", "gallery.pkg.imageViewer", "Image compare, ROI, grouping"),
+        ("NaWebUI.Timeline", "gallery.pkg.timeline", "Multi-lane Canvas timeline"),
+        ("NaWebUI.Graph", "gallery.pkg.graph", "SVG graph with Chaikin regions and export")
+    ];
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        Appearance.Changed += OnChanged;
+        ShellState.Changed += OnChanged;
+        Text.Changed += OnChanged;
+    }
+
+    private async Task ResetAllAsync()
+    {
+        var accepted = await ConfirmService.ConfirmAsync(new NaConfirmRequest(
+            Text.Resolve("gallery.settings.resetConfirmTitle", "Reset gallery preferences?"),
+            Text.Resolve("gallery.settings.resetConfirmBody", "All persisted appearance, shell, and table preferences will be restored to defaults."),
+            Text.Resolve("gallery.settings.resetBtn", "Reset"),
+            Text.Resolve("gallery.common.cancel", "Cancel"),
+            IsDestructive: true,
+            Items:
+            [
+                new($"{Appearance.StoragePrefix}.theme / density / panelScheme", "cream / nano / compact"),
+                new($"{Appearance.StoragePrefix}.shellMode / cheatCollapsed", "Classic / expanded"),
+                new("na.dt.gallery.streams", Text.Resolve("gallery.settings.resetColsNote", "Column order, widths, visibility"))
+            ]));
+
+        if (!accepted)
+        {
+            return;
+        }
+
+        await ShellState.ResetAllAsync(JS);
+        Log.Add(NaSeverity.Success, Text.Resolve("gallery.settings.resetDone", "Preferences reset"));
+    }
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Appearance.Changed -= OnChanged;
+        ShellState.Changed -= OnChanged;
+        Text.Changed -= OnChanged;
+    }
+}

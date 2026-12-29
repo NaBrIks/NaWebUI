@@ -1,0 +1,36 @@
+@using Microsoft.AspNetCore.Components
+
+@if (Icon is not null)
+{
+    @if (!string.IsNullOrWhiteSpace(Icon.Css))
+    {
+        var cls = Icon.Css.Trim();
+        var full = cls.StartsWith("ti ", StringComparison.Ordinal) ? cls : $"ti {cls}";
+        <i class="@full @CssClass" aria-hidden="true"></i>
+    }
+    else if (!string.IsNullOrWhiteSpace(Icon.Src))
+    {
+        @if (Icon.Tint)
+        {
+            <span class="na-icon-mask @CssClass"
+                  style="--na-icon-src: url('@Icon.Src')"
+                  aria-hidden="true"></span>
+        }
+        else
+        {
+            <img class="na-icon-img @CssClass" src="@Icon.Src" alt="" aria-hidden="true" />
+        }
+    }
+    else if (!string.IsNullOrWhiteSpace(Icon.Svg))
+    {
+        <span class="na-icon-svg @CssClass" aria-hidden="true">@((MarkupString)Icon.Svg)</span>
+    }
+}
+
+@code {
+    /// <summary>Polymorphic icon descriptor to render.</summary>
+    [Parameter] public NaIcon? Icon { get; set; }
+
+    /// <summary>Optional additional CSS classes.</summary>
+    [Parameter] public string? CssClass { get; set; }
+}

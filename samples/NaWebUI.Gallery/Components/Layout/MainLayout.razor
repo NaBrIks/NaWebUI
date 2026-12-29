@@ -1,0 +1,391 @@
+@inherits LayoutComponentBase
+@implements IAsyncDisposable
+@inject NaAppearanceState Appearance
+@inject NaUiText Text
+@inject NaShellOptions ShellOptions
+@inject NaNotificationLog Log
+@inject NaConfirmService ConfirmService
+@inject NaCommandRegistry Commands
+@inject GalleryShellState ShellState
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+@if (ShellState.Mode == GalleryShellMode.Classic)
+{
+    <SectionContent SectionName="TopBarStats">
+        <span class="gallery-top-stat na-tabular">
+            <i class="ti ti-palette" aria-hidden="true"></i>
+            <span>@NaThemeCatalog.All.Count</span>
+        </span>
+        <span class="gallery-top-stat na-tabular">
+            <i class="ti ti-packages" aria-hidden="true"></i>
+            <span>9 RCL</span>
+        </span>
+        <div class="na-seg gallery-shell-switch" role="group" aria-label="@Text.Resolve("gallery.shell.modeLabel", "Shell mode")">
+            <button type="button"
+                    aria-pressed="true"
+                    data-tooltip="@Text.Resolve("gallery.shell.classicTip", "Direction A: classic sidebar shell (NaAppShell)")"
+                    @onclick="async () => await ShellState.SetModeAsync(GalleryShellMode.Classic, JS)">
+                <i class="ti ti-layout-sidebar" aria-hidden="true"></i>
+                <span>Classic</span>
+            </button>
+            <button type="button"
+                    aria-pressed="false"
+                    data-tooltip="@Text.Resolve("gallery.shell.ribbonTip", "Direction B: command ribbon without duplicate top bar (NaRibbon)")"
+                    @onclick="async () => await ShellState.SetModeAsync(GalleryShellMode.Ribbon, JS)">
+                <i class="ti ti-layout-navbar" aria-hidden="true"></i>
+                <span>Ribbon</span>
+            </button>
+        </div>
+    </SectionContent>
+
+    <NaAppShell Body="@WorkspaceContent">
+        <FooterContent>
+            <span>@Text.Resolve("gallery.shell.modeClassic", "Mode: Classic (NaAppShell)")</span>
+            <span class="gallery-footer-sep">|</span>
+            <span>@Text.Resolve("gallery.shell.layoutShift", "Layout shift: 0px")</span>
+            <span class="gallery-footer-sep">|</span>
+            <span class="na-mono">@Appearance.Theme / @Appearance.DensityToken / @Appearance.FontScaleToken / @Appearance.PanelSchemeToken</span>
+        </FooterContent>
+    </NaAppShell>
+}
+else
+{
+    <CascadingValue Name="Language" Value="@Text.Language">
+        <div class="gallery-ribbon-shell"
+             data-na-theme="@Appearance.Theme"
+             data-na-density="@Appearance.DensityToken"
+             data-na-font-scale="@Appearance.FontScaleToken"
+             data-na-panel-scheme="@Appearance.PanelSchemeToken"
+             data-na-tooltips="@(Appearance.TooltipsEnabled ? "true" : "false")">
+            <NaRibbon View="@CurrentRibbonView"
+                      ActiveTabId="@_activeRibbonTabId"
+                      ActiveTabChanged="OnRibbonTabChanged"
+                      CommandInvoked="OnRibbonCommandAsync"
+                      Collapsed="@ShellState.RibbonCollapsed"
+                      Panelled="@(Appearance.PanelScheme != NaPanelScheme.Compact)"
+                      HandlesContextMenu="_ => true"
+                      ContextMenuRequested="OnRibbonContextMenuAsync">
+                <HeaderContent>
+                    <span class="gallery-rk-brand">
+                        <i class="ti ti-bolt" aria-hidden="true"></i>
+                        <span>NaWebUI Gallery</span>
+                    </span>
+                    <span class="gallery-top-stat na-tabular" data-tooltip="@Text.Resolve("gallery.shell.countTip", "Theme and package count")">
+                        <span>@NaThemeCatalog.All.Count · 9 RCL</span>
+                    </span>
+                    <div class="na-seg gallery-shell-switch" role="group" aria-label="@Text.Resolve("gallery.shell.modeLabel", "Shell mode")">
+                        <button type="button"
+                                aria-pressed="false"
+                                data-tooltip="@Text.Resolve("gallery.shell.switchClassicTip", "Switch to Classic (NaAppShell)")"
+                                @onclick="async () => await ShellState.SetModeAsync(GalleryShellMode.Classic, JS)">
+                            <i class="ti ti-layout-sidebar" aria-hidden="true"></i>
+                            <span>Classic</span>
+                        </button>
+                        <button type="button"
+                                aria-pressed="true"
+                                data-tooltip="@Text.Resolve("gallery.shell.ribbonActiveTip", "Direction B: command ribbon (NaRibbon)")"
+                                @onclick="async () => await ShellState.SetModeAsync(GalleryShellMode.Ribbon, JS)">
+                            <i class="ti ti-layout-navbar" aria-hidden="true"></i>
+                            <span>Ribbon</span>
+                        </button>
+                    </div>
+                    <NaAppearanceMenu />
+                    <button type="button"
+                            class="na-shell-topbar-btn na-shell-lang-btn"
+                            aria-label="@Text.Resolve("na.shell.switchLang", "Switch language (RU / EN / DE / FR / ZH)")"
+                            data-tooltip="RU / EN / DE / FR / ZH"
+                            @onclick="ToggleLanguageAsync">
+                        @Text.Language.ToUpperInvariant()
+                    </button>
+                </HeaderContent>
+            </NaRibbon>
+
+            <main class="gallery-ribbon-main">
+                <div class="gallery-workspace">
+                    <div class="gallery-page-scroll">@Body</div>
+                    <NaHelpDock Collapsed="@ShellState.CheatSheetCollapsed" CollapsedChanged="OnHelpDockCollapsedChangedAsync" />
+                </div>
+            </main>
+
+            <footer class="na-footer-bar">
+                <span>@Text.Resolve("gallery.shell.modeRibbon", "Mode: Ribbon (NaRibbon)")</span>
+                <span class="gallery-footer-sep">|</span>
+                <span>@Text.Resolve("gallery.shell.layoutShift", "Layout shift: 0px")</span>
+                <span class="gallery-footer-sep">|</span>
+                <span class="na-mono">@Appearance.Theme / @Appearance.DensityToken / @Appearance.FontScaleToken / @Appearance.PanelSchemeToken</span>
+                <span class="na-spacer"></span>
+                <NaNotificationSlot />
+            </footer>
+
+            <dialog class="na-dialog gallery-ctx-dialog" @ref="_ctxDialogRef" aria-label="@Text.Resolve("gallery.shell.ctxTitle", "Ribbon context menu")">
+                <div class="na-dialog-head">
+                    <i class="ti ti-menu-2" aria-hidden="true"></i>
+                    <span class="na-dialog-title">
+                        @Text.Resolve("gallery.shell.ctxNodeMenu", "Ribbon node menu"): <span class="na-mono">@(_lastCtxRequest?.Id ?? "-")</span>
+                    </span>
+                    <button type="button" class="na-icon-btn" aria-label="@Text.Resolve("gallery.common.close", "Close")" @onclick="CloseCtxDialogAsync">
+                        <i class="ti ti-x" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="na-dialog-body gallery-ctx-list">
+                    <button type="button" class="na-btn gallery-ctx-item" @onclick="CtxToggleCollapseAsync">
+                        <i class="ti @(ShellState.RibbonCollapsed ? "ti-chevron-down" : "ti-chevron-up")" aria-hidden="true"></i>
+                        <span>@(ShellState.RibbonCollapsed ? Text.Resolve("gallery.shell.expandRibbon", "Expand ribbon panel") : Text.Resolve("gallery.shell.collapseRibbon", "Collapse ribbon panel"))</span>
+                    </button>
+                    <button type="button" class="na-btn gallery-ctx-item" @onclick="CtxToggleCheatAsync">
+                        <i class="ti ti-keyboard" aria-hidden="true"></i>
+                        <span>@Text.Resolve("gallery.shell.toggleCheat", "Toggle cheat sheet panel")</span>
+                    </button>
+                    <button type="button" class="na-btn gallery-ctx-item" @onclick="CtxSwitchClassicAsync">
+                        <i class="ti ti-layout-sidebar" aria-hidden="true"></i>
+                        <span>@Text.Resolve("gallery.shell.switchClassicBtn", "Switch to Classic Shell")</span>
+                    </button>
+                    <button type="button" class="na-btn gallery-ctx-item" @onclick="CtxSelectEmptyTabAsync">
+                        <i class="ti ti-layout-distribute-horizontal" aria-hidden="true"></i>
+                        <span>@Text.Resolve("gallery.shell.openEmptyTab", "Open empty tab (0px shift test)")</span>
+                    </button>
+                    @if (_lastCtxRequest is { Commands.Count: > 0 })
+                    {
+                        @foreach (var cmd in _lastCtxRequest.Commands)
+                        {
+                            <button type="button"
+                                    class="na-btn gallery-ctx-item"
+                                    disabled="@(!cmd.Enabled)"
+                                    @onclick="async () => { await cmd.Execute(); await CloseCtxDialogAsync(); }">
+                                <i class="ti ti-@cmd.Icon" aria-hidden="true"></i>
+                                <span>@cmd.Text</span>
+                            </button>
+                        }
+                    }
+                </div>
+                <div class="na-dialog-foot">
+                    <button type="button" class="na-btn" @onclick="CloseCtxDialogAsync">@Text.Resolve("gallery.common.close", "Close")</button>
+                </div>
+            </dialog>
+
+            <NaConfirmDialog />
+            <NaTooltipHost />
+        </div>
+    </CascadingValue>
+}
+
+@code {
+    private ElementReference _ctxDialogRef;
+    private IJSObjectReference? _dialogModule;
+    private RibbonMenuRequest? _lastCtxRequest;
+    private string _activeRibbonTabId = "tab-home";
+    private bool _hydrated;
+
+    private RenderFragment WorkspaceContent => @<div class="gallery-workspace">
+        <div class="gallery-page-scroll">@Body</div>
+        <NaHelpDock Collapsed="@ShellState.CheatSheetCollapsed" CollapsedChanged="OnHelpDockCollapsedChangedAsync" />
+    </div>;
+
+    private RibbonView CurrentRibbonView =>
+        RibbonGalleryBuilder.BuildView(Text, Appearance, ShellState.CheatSheetCollapsed, ShellState.RibbonCollapsed, _activeRibbonTabId, Commands);
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        _activeRibbonTabId = RibbonGalleryBuilder.TabIdForRoute(Nav.ToBaseRelativePath(Nav.Uri));
+        UpdateShellNavigationLabels();
+
+        Appearance.Changed += OnStateChanged;
+        Text.Changed += OnLanguageChanged;
+        ShellState.Changed += OnStateChanged;
+        Commands.Changed += OnStateChanged;
+        Nav.LocationChanged += OnLocationChanged;
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !_hydrated)
+        {
+            _hydrated = true;
+            await Appearance.LoadFromStorageAsync(JS);
+            await ShellState.LoadFromStorageAsync(JS);
+            StateHasChanged();
+        }
+    }
+
+    private void OnLanguageChanged()
+    {
+        UpdateShellNavigationLabels();
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void UpdateShellNavigationLabels()
+    {
+        ShellOptions.Navigation =
+        [
+            new(Text.Resolve("gallery.nav.home", "Overview & Themes"), "/", "ti-layout-dashboard", Exact: true, Hint: Text.Resolve("gallery.nav.homeHint", "Overview, 14 themes, and zero layout shift")),
+            new(Text.Resolve("gallery.nav.table", "Data Table"), "/table", "ti-table", Hint: Text.Resolve("gallery.nav.tableHint", "NaDataTable: 32 rows, action grid, and filters")),
+            new(Text.Resolve("gallery.nav.images", "Images"), "/images", "ti-photo-scan", Hint: Text.Resolve("gallery.nav.imagesHint", "NaImageViewer: compare, ROI, and grouping")),
+            new(Text.Resolve("gallery.nav.timeline", "Timeline"), "/timeline", "ti-timeline-event", Hint: Text.Resolve("gallery.nav.timelineHint", "NaTimeline and linked frame viewer")),
+            new(Text.Resolve("gallery.nav.graph", "Graph"), "/graph", "ti-topology-star-3", Hint: Text.Resolve("gallery.nav.graphHint", "NaGraph: 5 layouts, regions, and export")),
+            new(Text.Resolve("gallery.nav.guide", "Help Guides"), "/guide", "ti-map-2", Hint: Text.Resolve("gallery.nav.guideHint", "NaGuide: 4 guides from simple to complex")),
+            new(Text.Resolve("gallery.nav.settings", "Settings"), "/settings", "ti-settings", Settings: true, Hint: Text.Resolve("gallery.nav.settingsHint", "About packages and reset layout"))
+        ];
+        ShellOptions.NotifyChanged();
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        var tabForRoute = RibbonGalleryBuilder.TabIdForRoute(Nav.ToBaseRelativePath(e.Location));
+        if (_activeRibbonTabId != tabForRoute)
+        {
+            _activeRibbonTabId = tabForRoute;
+        }
+
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void OnRibbonTabChanged(string tabId)
+    {
+        _activeRibbonTabId = tabId;
+    }
+
+    private async Task OnRibbonCommandAsync(CommandInvocation invocation)
+    {
+        switch (invocation.ActionKey)
+        {
+            case "nav.home": Nav.NavigateTo("/"); break;
+            case "nav.table": Nav.NavigateTo("/table"); break;
+            case "nav.images": Nav.NavigateTo("/images"); break;
+            case "nav.timeline": Nav.NavigateTo("/timeline"); break;
+            case "nav.graph": Nav.NavigateTo("/graph"); break;
+            case "nav.guide": Nav.NavigateTo("/guide"); break;
+            case "nav.settings": Nav.NavigateTo("/settings"); break;
+            case "density.nano": await Appearance.SetDensityAsync(NaDensity.Nano, JS); break;
+            case "density.mini": await Appearance.SetDensityAsync(NaDensity.Mini, JS); break;
+            case "density.norm": await Appearance.SetDensityAsync(NaDensity.Norm, JS); break;
+            case "font.xs": await Appearance.SetFontScaleAsync(NaFontScale.ExtraSmall, JS); break;
+            case "font.sm": await Appearance.SetFontScaleAsync(NaFontScale.Small, JS); break;
+            case "font.md": await Appearance.SetFontScaleAsync(NaFontScale.Medium, JS); break;
+            case "font.lg": await Appearance.SetFontScaleAsync(NaFontScale.Large, JS); break;
+            case "font.xl": await Appearance.SetFontScaleAsync(NaFontScale.ExtraLarge, JS); break;
+            case "font.xxl": await Appearance.SetFontScaleAsync(NaFontScale.Huge, JS); break;
+            case "scheme.compact": await Appearance.SetPanelSchemeAsync(NaPanelScheme.Compact, JS); break;
+            case "scheme.rounded": await Appearance.SetPanelSchemeAsync(NaPanelScheme.Rounded, JS); break;
+            case "scheme.square": await Appearance.SetPanelSchemeAsync(NaPanelScheme.Square, JS); break;
+            case "tooltips.toggle": await Appearance.SetTooltipsAsync(!Appearance.TooltipsEnabled, JS); break;
+            case var key when key.StartsWith("lang.", StringComparison.Ordinal):
+                await Appearance.SetLanguageAsync(key["lang.".Length..], JS);
+                break;
+            case var key when key.StartsWith("theme.", StringComparison.Ordinal):
+                await Appearance.SetThemeAsync(key["theme.".Length..], JS);
+                break;
+            case "shell.classic": await ShellState.SetModeAsync(GalleryShellMode.Classic, JS); break;
+            case "shell.cheat": await ShellState.ToggleCheatSheetAsync(JS); break;
+            case "shell.ribbonCollapse": ShellState.ToggleRibbonCollapsed(); break;
+            case "demo.error":
+                Log.Add(NaSeverity.Danger, Text.Resolve("gallery.demo.errorLogTitle", "Simulated API error"), "HTTP 503 Service Unavailable — 0px layout shift");
+                break;
+            case "demo.success":
+                Log.Add(NaSeverity.Success, Text.Resolve("gallery.demo.successLogTitle", "Operation completed"), Text.Resolve("gallery.demo.successLogDetail", "Footer slot updated without toast banner"));
+                break;
+            case "demo.confirm":
+                var accepted = await ConfirmService.ConfirmAsync(new NaConfirmRequest(
+                    Text.Resolve("gallery.demo.confirmTitle", "Confirm action"),
+                    Text.Resolve("gallery.demo.confirmBody", "Modal <dialog> keeps the main workspace grid stationary."),
+                    Text.Resolve("gallery.demo.confirmApply", "Apply"),
+                    Text.Resolve("gallery.common.cancel", "Cancel"),
+                    IsDestructive: false,
+                    Items:
+                    [
+                        new("CAM-01", "H.265 · 3840x2160"),
+                        new("CAM-06", "AV1 · 2560x1440"),
+                        new("CAM-12", "H.264 · 1920x1080")
+                    ]));
+                Log.Add(
+                    accepted ? NaSeverity.Info : NaSeverity.Warning,
+                    accepted ? Text.Resolve("gallery.demo.confirmAccepted", "Action confirmed") : Text.Resolve("gallery.demo.confirmCancelled", "Action cancelled"));
+                break;
+            default:
+                await Commands.ExecuteAsync(invocation.ActionKey);
+                break;
+        }
+    }
+
+    private async Task OnRibbonContextMenuAsync(RibbonMenuRequest request)
+    {
+        _lastCtxRequest = request;
+        try
+        {
+            _dialogModule ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/NaWebUI.Core/js/na-dialog.mjs");
+            await _dialogModule.InvokeVoidAsync("showModalDialog", _ctxDialogRef);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or ObjectDisposedException or TaskCanceledException or OperationCanceledException)
+        {
+            NaJsInterop.HandleDisconnect(ex, null, nameof(OnRibbonContextMenuAsync));
+        }
+    }
+
+    private async Task CloseCtxDialogAsync()
+    {
+        try
+        {
+            if (_dialogModule is not null)
+            {
+                await _dialogModule.InvokeVoidAsync("closeModalDialog", _ctxDialogRef);
+            }
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or ObjectDisposedException or TaskCanceledException or OperationCanceledException)
+        {
+            NaJsInterop.HandleDisconnect(ex, null, nameof(CloseCtxDialogAsync));
+        }
+    }
+
+    private async Task CtxToggleCollapseAsync()
+    {
+        ShellState.ToggleRibbonCollapsed();
+        await CloseCtxDialogAsync();
+    }
+
+    private async Task CtxToggleCheatAsync()
+    {
+        await ShellState.ToggleCheatSheetAsync(JS);
+        await CloseCtxDialogAsync();
+    }
+
+    private async Task CtxSwitchClassicAsync()
+    {
+        await CloseCtxDialogAsync();
+        await ShellState.SetModeAsync(GalleryShellMode.Classic, JS);
+    }
+
+    private async Task CtxSelectEmptyTabAsync()
+    {
+        _activeRibbonTabId = "tab-empty";
+        await CloseCtxDialogAsync();
+    }
+
+    private async Task OnHelpDockCollapsedChangedAsync(bool collapsed)
+    {
+        if (collapsed != ShellState.CheatSheetCollapsed)
+        {
+            await ShellState.ToggleCheatSheetAsync(JS);
+        }
+    }
+
+    private Task ToggleLanguageAsync()
+    {
+        var next = NaLocaleCatalog.Next(Text.Language);
+        return Appearance.SetLanguageAsync(next, JS).AsTask();
+    }
+
+    private void OnStateChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        Appearance.Changed -= OnStateChanged;
+        Text.Changed -= OnLanguageChanged;
+        ShellState.Changed -= OnStateChanged;
+        Commands.Changed -= OnStateChanged;
+        Nav.LocationChanged -= OnLocationChanged;
+        await NaJsInterop.DisposeSafeAsync(_dialogModule);
+    }
+}

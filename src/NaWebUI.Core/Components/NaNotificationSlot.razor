@@ -1,0 +1,166 @@
+@implements IAsyncDisposable
+@inject NaNotificationLog Log
+@inject NaUiText Text
+@inject IJSRuntime JS
+
+<button type="button"
+        class="na-notify-slot"
+        data-severity="@SeverityToken"
+        data-tooltip="@TooltipText"
+        aria-label="@TooltipText"
+        @onclick="OpenLogAsync">
+    <i class="@IconClass" aria-hidden="true"></i>
+    <span class="na-notify-count">@Log.Entries.Count</span>
+    <span>@LabelText</span>
+</button>
+
+<dialog class="na-dialog" @ref="_dialogRef" aria-label="@Text.Resolve("na.notify.title", "Event log")">
+    <div class="na-dialog-head">
+        <i class="ti ti-info-circle na-status-info" aria-hidden="true"></i>
+        <span class="na-dialog-title">@Text.Resolve("na.notify.dialogTitle", "Event and error log")</span>
+        @if (Log.Entries.Count > 0)
+        {
+            <button type="button" class="na-btn" @onclick="Log.Clear">@Text.Resolve("na.notify.clear", "Clear")</button>
+        }
+        <button type="button"
+                class="na-icon-btn"
+                aria-label="@Text.Resolve("na.common.close", "Close")"
+                data-tooltip="@Text.Resolve("na.common.close", "Close")"
+                @onclick="CloseLogAsync">
+            <i class="ti ti-x" aria-hidden="true"></i>
+        </button>
+    </div>
+    <div class="na-dialog-body">
+        @if (Log.Entries.Count == 0)
+        {
+            <p style="margin:0;color:var(--na-fg-muted)">@Text.Resolve("na.notify.empty", "No events recorded.")</p>
+        }
+        else
+        {
+            <table class="na-notify-table">
+                <thead>
+                    <tr>
+                        <th>@Text.Resolve("na.notify.colTime", "Time")</th>
+                        <th>@Text.Resolve("na.notify.colLevel", "Level")</th>
+                        <th>@Text.Resolve("na.notify.colEvent", "Event")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var entry in Log.Entries)
+                    {
+                        <tr>
+                            <td class="na-mono">@entry.Timestamp.ToString("HH:mm:ss")</td>
+                            <td class="@SeverityTextClass(entry.Severity)">@SeverityName(entry.Severity)</td>
+                            <td>
+                                <div>@entry.Summary</div>
+                                @if (!string.IsNullOrEmpty(entry.Detail))
+                                {
+                                    <div class="na-mono" style="color:var(--na-fg-muted);font-size:12px;">@entry.Detail</div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+    <div class="na-dialog-foot">
+        <button type="button" class="na-btn" @onclick="CloseLogAsync">@Text.Resolve("na.common.close", "Close")</button>
+    </div>
+</dialog>
+
+@code {
+    private ElementReference _dialogRef;
+    private IJSObjectReference? _module;
+
+    private string SeverityToken => Log.HighestSeverity switch
+    {
+        NaSeverity.Danger => "danger",
+        NaSeverity.Warning => "warning",
+        NaSeverity.Success => "success",
+        NaSeverity.Info => "info",
+        _ => "neutral",
+    };
+
+    private string IconClass => Log.HighestSeverity switch
+    {
+        NaSeverity.Danger => "ti ti-alert-circle",
+        NaSeverity.Warning => "ti ti-alert-triangle",
+        NaSeverity.Success => "ti ti-circle-check",
+        _ => "ti ti-info-circle",
+    };
+
+    private string LabelText => Log.HighestSeverity switch
+    {
+        NaSeverity.Danger => Text.Resolve("na.notify.errors", "Errors"),
+        NaSeverity.Warning => Text.Resolve("na.notify.warning", "Warning"),
+        NaSeverity.Success => Text.Resolve("na.notify.ok", "OK"),
+        _ => Text.Resolve("na.notify.log", "Log"),
+    };
+
+    private string TooltipText =>
+        Log.Entries.Count == 0
+            ? Text.Resolve("na.notify.empty", "Event log is empty")
+            : $"{Text.Resolve("na.notify.countPrefix", "Events:")} {Log.Entries.Count}. {Log.Entries[0].Summary}";
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        Log.Changed += OnLogChanged;
+        Text.Changed += OnLogChanged;
+    }
+
+    private void OnLogChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private async Task OpenLogAsync()
+    {
+        try
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/NaWebUI.Core/js/na-dialog.mjs");
+            await _module.InvokeVoidAsync("showModalDialog", _dialogRef);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or ObjectDisposedException or TaskCanceledException or OperationCanceledException)
+        {
+            NaJsInterop.HandleDisconnect(ex, null, nameof(NaNotificationSlot));
+        }
+    }
+
+    private async Task CloseLogAsync()
+    {
+        try
+        {
+            if (_module is not null)
+            {
+                await _module.InvokeVoidAsync("closeModalDialog", _dialogRef);
+            }
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or ObjectDisposedException or TaskCanceledException or OperationCanceledException)
+        {
+            NaJsInterop.HandleDisconnect(ex, null, nameof(NaNotificationSlot));
+        }
+    }
+
+    private static string SeverityTextClass(NaSeverity severity) => severity switch
+    {
+        NaSeverity.Danger => "na-status-danger",
+        NaSeverity.Warning => "na-status-warning",
+        NaSeverity.Success => "na-status-success",
+        _ => "na-status-info",
+    };
+
+    private string SeverityName(NaSeverity severity) => severity switch
+    {
+        NaSeverity.Danger => Text.Resolve("na.severity.danger", "Error"),
+        NaSeverity.Warning => Text.Resolve("na.severity.warning", "Warn"),
+        NaSeverity.Success => Text.Resolve("na.severity.success", "OK"),
+        _ => Text.Resolve("na.severity.info", "Info"),
+    };
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        Log.Changed -= OnLogChanged;
+        Text.Changed -= OnLogChanged;
+        await NaJsInterop.DisposeSafeAsync(_module);
+    }
+}

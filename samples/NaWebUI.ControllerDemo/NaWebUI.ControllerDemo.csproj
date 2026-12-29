@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <Description>Standalone pure HTML/CSS/ESM controller telemetry demo served over HTTP/WS/SSE without Blazor.</Description>
+    <RootNamespace>NaWebUI.ControllerDemo</RootNamespace>
+  </PropertyGroup>
+</Project>

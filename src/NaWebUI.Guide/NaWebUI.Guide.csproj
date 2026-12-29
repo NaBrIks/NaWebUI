@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <Description>Interactive explanatory help guides with two-layer HTML/CSS Grid and ResizeObserver SVG overlay, 16x3 color-mix categorical palette, marching-ants flow animations, and fixed right inspector for NaWebUI.</Description>
+    <RootNamespace>NaWebUI.Guide</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\NaWebUI.Core\NaWebUI.Core.csproj" />
+    <ProjectReference Include="..\NaWebUI.Tooltip\NaWebUI.Tooltip.csproj" />
+  </ItemGroup>
+</Project>

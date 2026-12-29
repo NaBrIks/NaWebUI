@@ -1,0 +1,158 @@
+@page "/images"
+@implements IDisposable
+@inject NaUiText Text
+
+<PageTitle>NaWebUI Gallery — @Text.Resolve("gallery.images.pageTitle", "Images & Compare")</PageTitle>
+
+<div class="gallery-page-fill">
+    <div class="gallery-page-head">
+        <h1>
+            <i class="ti ti-photo-scan" aria-hidden="true"></i>
+            <span>@Text.Resolve("gallery.images.heading", "NaImageViewer Compare")</span>
+        </h1>
+        <NaHelpButton Help="NaWebUI.ImageViewer.NaImageViewerHelp.Default" />
+
+        <div class="na-seg" role="group" aria-label="@Text.Resolve("gallery.images.presetLabel", "Pair preset")">
+            <button type="button"
+                    aria-pressed="@(_preset == "class1" ? "true" : "false")"
+                    data-tooltip="@Text.Resolve("gallery.images.class1Tip", "Class 1: identical geometry (ExactLock, SplitWipe, Overlay, Diff)")"
+                    @onclick="ApplyClass1">
+                <span>@Text.Resolve("gallery.images.class1", "Class 1 (ExactLock)")</span>
+            </button>
+            <button type="button"
+                    aria-pressed="@(_preset == "class2" ? "true" : "false")"
+                    data-tooltip="@Text.Resolve("gallery.images.class2Tip", "Class 2: +4% scale and 18px shift (CoupledWithTrim + Trim B)")"
+                    @onclick="ApplyClass2">
+                <span>@Text.Resolve("gallery.images.class2", "Class 2 (Trim B)")</span>
+            </button>
+        </div>
+
+        <div class="na-seg" role="group" aria-label="@Text.Resolve("gallery.images.groupLockLabel", "Grouping lock")">
+            <button type="button"
+                    aria-pressed="@(!_groupByLocked ? "true" : "false")"
+                    data-tooltip="@Text.Resolve("gallery.images.dynamicTip", "Dynamic grouping switcher in toolbar")"
+                    @onclick="() => _groupByLocked = false">
+                <span>@Text.Resolve("gallery.images.dynamic", "Dynamic")</span>
+            </button>
+            <button type="button"
+                    aria-pressed="@(_groupByLocked ? "true" : "false")"
+                    data-tooltip="@Text.Resolve("gallery.images.lockedTip", "Locked grouping (groupByLocked = true)")"
+                    @onclick="() => _groupByLocked = true">
+                <span>@Text.Resolve("gallery.images.locked", "Locked")</span>
+            </button>
+        </div>
+
+        <button type="button"
+                class="na-btn"
+                aria-pressed="@(_showRoi ? "true" : "false")"
+                data-tooltip="@Text.Resolve("gallery.images.roiTip", "Show or hide vector ROI overlays")"
+                @onclick="() => _showRoi = !_showRoi">
+            <i class="ti @(_showRoi ? "ti-shape" : "ti-shape-off")" aria-hidden="true"></i>
+            <span>ROI</span>
+        </button>
+
+        @if (_lastTrim is not null)
+        {
+            <span class="gallery-mini-note na-mono">
+                Trim B: s=@_lastTrim.ScaleDelta.ToString("0.000") dx=@_lastTrim.OffsetX.ToString("0.0") dy=@_lastTrim.OffsetY.ToString("0.0")
+            </span>
+        }
+
+        <span class="na-spacer"></span>
+
+        <button type="button"
+                class="na-btn na-btn-primary"
+                data-tooltip="@Text.Resolve("gallery.images.fullscreenTip", "Open fullscreen modal <NaImageViewerDialog />")"
+                @onclick="OpenFullscreenAsync">
+            <i class="ti ti-arrows-maximize" aria-hidden="true"></i>
+            <span>@Text.Resolve("gallery.images.fullscreen", "Fullscreen")</span>
+        </button>
+    </div>
+
+    <section class="na-panel gallery-viewer-box">
+        <NaImageViewer Items="@CurrentItems"
+                       ActiveGroupBy="@_activeGroupBy"
+                       ActiveGroupByChanged="v => _activeGroupBy = v"
+                       GroupByLocked="@_groupByLocked"
+                       SelectedAId="@_selectedAId"
+                       SelectedAIdChanged="v => _selectedAId = v"
+                       SelectedBId="@_selectedBId"
+                       SelectedBIdChanged="v => _selectedBId = v"
+                       CompareMode="@_compareMode"
+                       CompareModeChanged="v => _compareMode = v"
+                       SyncMode="@_syncMode"
+                       SyncModeChanged="v => _syncMode = v"
+                       OnTrimBChanged="d => _lastTrim = d"
+                       Language="@Text.Language"
+                       ShowStrip="true"
+                       ThumbSize="88"
+                       AriaLabel="NaWebUI Gallery Image Viewer" />
+    </section>
+</div>
+
+<NaImageViewerDialog @ref="_dialogRef"
+                     Items="@CurrentItems"
+                     ActiveGroupBy="@_activeGroupBy"
+                     GroupByLocked="@_groupByLocked"
+                     SelectedAId="@_selectedAId"
+                     SelectedBId="@_selectedBId"
+                     CompareMode="@_compareMode"
+                     SyncMode="@_syncMode"
+                     Language="@Text.Language"
+                     AriaLabel="NaWebUI Fullscreen Image Viewer" />
+
+@code {
+    private NaImageViewerDialog? _dialogRef;
+    private IReadOnlyList<NaImageItem> _allItems = [];
+    private string _preset = "class1";
+    private string _activeGroupBy = "category";
+    private bool _groupByLocked;
+    private bool _showRoi = true;
+    private string? _selectedAId = "cam-a-raw";
+    private string? _selectedBId = "cam-a-denoise";
+    private NaImageCompareMode _compareMode = NaImageCompareMode.SplitWipe;
+    private NaImageSyncMode _syncMode = NaImageSyncMode.ExactLock;
+    private NaImageTrimDelta? _lastTrim;
+
+    private IReadOnlyList<NaImageItem> CurrentItems =>
+        _showRoi ? _allItems : _allItems.Select(i => i with { Overlays = null }).ToArray();
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        _allItems = DemoDataFactory.CreateGalleryImages();
+        Text.Changed += OnTextChanged;
+    }
+
+    private void ApplyClass1()
+    {
+        _preset = "class1";
+        _selectedAId = "cam-a-raw";
+        _selectedBId = "cam-a-denoise";
+        _compareMode = NaImageCompareMode.SplitWipe;
+        _syncMode = NaImageSyncMode.ExactLock;
+        _lastTrim = null;
+    }
+
+    private void ApplyClass2()
+    {
+        _preset = "class2";
+        _selectedAId = "cam-b-wide";
+        _selectedBId = "cam-b-shifted";
+        _compareMode = NaImageCompareMode.Overlay;
+        _syncMode = NaImageSyncMode.CoupledWithTrim;
+    }
+
+    private Task OpenFullscreenAsync() =>
+        _dialogRef is not null
+            ? _dialogRef.OpenAsync(_selectedAId, _selectedBId, _compareMode)
+            : Task.CompletedTask;
+
+    private void OnTextChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Text.Changed -= OnTextChanged;
+    }
+}

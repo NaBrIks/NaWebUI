@@ -1,0 +1,355 @@
+@page "/graph"
+@implements IAsyncDisposable
+@inject NaUiText Text
+@inject NaNotificationLog Log
+@inject IJSRuntime JS
+
+<PageTitle>NaWebUI Gallery — @Text.Resolve("gallery.graph.pageTitle", "NaGraph")</PageTitle>
+
+<div class="gallery-page-fill">
+    <div class="gallery-page-head">
+        <h1>
+            <i class="ti ti-topology-star-3" aria-hidden="true"></i>
+            <span>@Text.Resolve("gallery.graph.heading", "NaGraph Topology")</span>
+        </h1>
+
+        <span class="gallery-mini-note na-mono">
+            @($"{_nodes.Count} nodes · {_edges.Count} edges · {_regions.Count} regions")
+        </span>
+
+        <span class="na-spacer"></span>
+
+        @if (_selectionSummary is not null)
+        {
+            <span class="na-mono gallery-mini-note">@_selectionSummary</span>
+        }
+
+        <button type="button"
+                class="na-btn @(_editable ? "na-btn-primary" : "")"
+                aria-pressed="@(_editable ? "true" : "false")"
+                data-tooltip="@Text.Resolve("gallery.graph.editTip", "Toggle editor plugin: handles, Ctrl+drag reparent, marquee, Delete")"
+                @onclick="() => _editable = !_editable">
+            <i class="ti ti-edit" aria-hidden="true"></i>
+            <span>@Text.Resolve("gallery.graph.edit", "Edit")</span>
+        </button>
+
+        <label class="gallery-mini-note" style="display:inline-flex;align-items:center;gap:4px;">
+            <span>@Text.Resolve("gallery.graph.focus", "Focus")</span>
+            <select class="na-dt-filter-select"
+                    aria-label="@Text.Resolve("gallery.graph.focusStyleLabel", "Focus style")"
+                    data-tooltip="@Text.Resolve("gallery.graph.focusStyleTip", "Selection highlight style for nodes and edges")"
+                    @bind="_focusStyle">
+                <option value="@NaGraphFocusStyle.Border">@Text.Resolve("gallery.graph.focusBorder", "Border")</option>
+                <option value="@NaGraphFocusStyle.Shadow">@Text.Resolve("gallery.graph.focusShadow", "Shadow")</option>
+                <option value="@NaGraphFocusStyle.Glow">@Text.Resolve("gallery.graph.focusGlow", "Glow")</option>
+                <option value="@NaGraphFocusStyle.Outline">@Text.Resolve("gallery.graph.focusOutline", "Outline")</option>
+            </select>
+        </label>
+
+        <button type="button"
+                class="na-btn"
+                data-tooltip="@Text.Resolve("gallery.graph.resetTip", "Reset layout to Layered")"
+                @onclick="() => ChangeLayoutAsync(NaGraphLayoutKind.Layered)">
+            <i class="ti ti-refresh" aria-hidden="true"></i>
+            <span>@Text.Resolve("gallery.graph.reset", "Reset")</span>
+        </button>
+        <NaHelpButton Help="NaWebUI.Graph.NaGraphHelp.Default" />
+
+        <button type="button"
+                class="na-btn"
+                data-tooltip="@Text.Resolve("gallery.graph.exportSvgTip", "Export SVG and report markup size")"
+                @onclick="ExportSvgAsync">
+            <i class="ti ti-download" aria-hidden="true"></i>
+            <span>SVG</span>
+        </button>
+    </div>
+
+    <section class="na-panel gallery-graph-box">
+        <NaGraph @ref="_graphRef"
+                 Title="@Text.Resolve("gallery.graph.graphTitle", "Processing pipeline topology")"
+                 Nodes="@_nodes"
+                 Edges="@_edges"
+                 Regions="@_regions"
+                 Layout="@_layout"
+                 DockingMode="NaGraphDockingMode.Spread"
+                 EdgeRouting="NaGraphEdgeRouting.Curved"
+                 LabelStyle="NaGraphLabelStyle.Glass"
+                 StorageKey="gallery.topology"
+                 StrokeScale="@_strokeScale"
+                 Editable="@_editable"
+                 FocusStyle="@_focusStyle"
+                 DefaultEdgeType="data"
+                 DefaultEdgeStatus="accent"
+                 HeightPx="640"
+                 ShowToolbar="true"
+                 OnSelectionChange="OnSelectionChanged"
+                 OnRegionSelect="OnRegionSelected"
+                 OnLayoutChange="l => _layout = l"
+                 OnLayoutSave="OnLayoutSaved"
+                 OnEdgeCreate="OnEdgeCreatedAsync"
+                 OnNodeRegionChange="OnNodeRegionChanged"
+                 OnDeleteSelection="OnDeleteRequestedAsync" />
+    </section>
+</div>
+
+<dialog @ref="_edgeDialog" class="na-dialog" aria-labelledby="edge-dlg-title">
+    <form method="dialog" @onsubmit:preventDefault>
+        <div class="na-dialog-head">
+            <h2 id="edge-dlg-title">@Text.Resolve("gallery.graph.newEdgeTitle", "New connection")</h2>
+        </div>
+        <div class="na-dialog-body" style="display:grid;gap:8px;min-width:260px;">
+            @if (_pendingEdge is not null)
+            {
+                <div class="na-mono gallery-mini-note">@($"{_pendingEdge.From} -> {_pendingEdge.To}")</div>
+            }
+            <label style="display:grid;gap:3px;">
+                <span class="gallery-mini-note">@Text.Resolve("gallery.graph.edgeLabel", "Label")</span>
+                <input class="na-input" @bind="_newEdgeLabel" />
+            </label>
+            <label style="display:grid;gap:3px;">
+                <span class="gallery-mini-note">@Text.Resolve("gallery.graph.edgeTone", "Tone")</span>
+                <select class="na-dt-filter-select" @bind="_newEdgeStatus">
+                    <option value="accent">accent</option>
+                    <option value="info">info</option>
+                    <option value="success">success</option>
+                    <option value="warning">warning</option>
+                    <option value="danger">danger</option>
+                    <option value="neutral">neutral</option>
+                </select>
+            </label>
+        </div>
+        <div class="na-dialog-foot" style="display:flex;justify-content:flex-end;gap:6px;margin-top:10px;">
+            <button type="button" class="na-btn" @onclick="CancelEdgeDialogAsync">@Text.Resolve("gallery.common.cancel", "Cancel")</button>
+            <button type="button" class="na-btn na-btn-primary" @onclick="ConfirmEdgeDialogAsync">@Text.Resolve("gallery.graph.add", "Add")</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog @ref="_deleteDialog" class="na-dialog" aria-labelledby="del-dlg-title">
+    <div class="na-dialog-head">
+        <h2 id="del-dlg-title">@Text.Resolve("gallery.graph.deleteTitle", "Delete selected items?")</h2>
+    </div>
+    <div class="na-dialog-body" style="min-width:260px;">
+        @if (_pendingDelete is not null)
+        {
+            <p class="gallery-mini-note na-mono">
+                @string.Format(
+                    Text.Resolve("gallery.graph.deleteCounts", "Nodes: {0}, edges: {1}"),
+                    _pendingDelete.NodeIds.Count,
+                    _pendingDelete.EdgeIds.Count)
+            </p>
+        }
+    </div>
+    <div class="na-dialog-foot" style="display:flex;justify-content:flex-end;gap:6px;margin-top:10px;">
+        <button type="button" class="na-btn" @onclick="CancelDeleteDialogAsync">@Text.Resolve("gallery.common.cancel", "Cancel")</button>
+        <button type="button" class="na-btn na-btn-danger" @onclick="ConfirmDeleteDialogAsync">@Text.Resolve("gallery.common.delete", "Delete")</button>
+    </div>
+</dialog>
+
+@code {
+    private NaGraph? _graphRef;
+    private IJSObjectReference? _dialogMod;
+    private ElementReference _edgeDialog;
+    private ElementReference _deleteDialog;
+    private List<NaGraphNode> _nodes = [];
+    private List<NaGraphEdge> _edges = [];
+    private List<NaGraphRegion> _regions = [];
+    private NaGraphLayoutKind _layout = NaGraphLayoutKind.Layered;
+    private NaGraphStrokeScale _strokeScale = NaGraphStrokeScale.Soft;
+    private NaGraphFocusStyle _focusStyle = NaGraphFocusStyle.Border;
+    private bool _editable;
+    private string? _selectionSummary;
+    private NaGraphEdgeCreateEvent? _pendingEdge;
+    private string _newEdgeLabel = "data";
+    private string _newEdgeStatus = "accent";
+    private NaGraphDeleteRequest? _pendingDelete;
+    private int _nextEdgeSeq = 100;
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        var data = DemoDataFactory.CreateGraphData(mini: false);
+        _nodes = data.Nodes.ToList();
+        _edges = data.Edges.ToList();
+        _regions = data.Regions.ToList();
+        Text.Changed += OnTextChanged;
+    }
+
+    private void OnSelectionChanged(NaGraphSelection sel)
+    {
+        if (sel.NodeIds.Count == 0 && sel.EdgeIds.Count == 0 && string.IsNullOrEmpty(sel.RegionId))
+        {
+            _selectionSummary = null;
+        }
+        else if (sel.NodeIds.Count == 1 && sel.EdgeIds.Count == 0)
+        {
+            _selectionSummary = $"1-hop: {sel.NodeIds[0]}";
+        }
+        else if (sel.EdgeIds.Count == 1 && sel.NodeIds.Count == 0)
+        {
+            _selectionSummary = string.Format(Text.Resolve("gallery.graph.selEdge", "Edge: {0}"), sel.EdgeIds[0]);
+        }
+        else
+        {
+            _selectionSummary = string.Format(
+                Text.Resolve("gallery.graph.selCounts", "Selected: {0} nodes · {1} edges"),
+                sel.NodeIds.Count,
+                sel.EdgeIds.Count);
+        }
+    }
+
+    private void OnRegionSelected(string? regionId)
+    {
+        if (!string.IsNullOrEmpty(regionId))
+        {
+            _selectionSummary = string.Format(Text.Resolve("gallery.graph.selRegion", "Region: {0}"), regionId);
+        }
+    }
+
+    private async Task DialogCallAsync(string fn, ElementReference dialog)
+    {
+        try
+        {
+            _dialogMod ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/NaWebUI.Core/js/na-dialog.mjs");
+            await _dialogMod.InvokeVoidAsync(fn, dialog);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or ObjectDisposedException or TaskCanceledException or OperationCanceledException)
+        {
+            NaJsInterop.HandleDisconnect(ex, null, nameof(GraphDemo));
+        }
+    }
+
+    private async Task OnEdgeCreatedAsync(NaGraphEdgeCreateEvent ev)
+    {
+        _pendingEdge = ev;
+        _newEdgeLabel = ev.DefaultType ?? "data";
+        _newEdgeStatus = ev.DefaultStatus ?? "accent";
+        await DialogCallAsync("showModalDialog", _edgeDialog);
+    }
+
+    private async Task ConfirmEdgeDialogAsync()
+    {
+        if (_pendingEdge is not null)
+        {
+            var id = $"e-usr-{_nextEdgeSeq++}";
+            var label = string.IsNullOrWhiteSpace(_newEdgeLabel) ? null : _newEdgeLabel.Trim();
+            _edges = [.. _edges, new NaGraphEdge(
+                id,
+                _pendingEdge.From,
+                _pendingEdge.To,
+                label,
+                1.4,
+                _newEdgeStatus,
+                Tooltip: $"{label ?? "link"} ({_pendingEdge.From} -> {_pendingEdge.To})",
+                EdgeType: _pendingEdge.DefaultType)];
+            Log.Add(NaSeverity.Success, Text.Resolve("gallery.graph.logEdgeCreated", "Connection created"), $"{_pendingEdge.From} -> {_pendingEdge.To}");
+            _pendingEdge = null;
+        }
+        await DialogCallAsync("closeModalDialog", _edgeDialog);
+    }
+
+    private async Task CancelEdgeDialogAsync()
+    {
+        _pendingEdge = null;
+        await DialogCallAsync("closeModalDialog", _edgeDialog);
+    }
+
+    private void OnNodeRegionChanged(NaGraphNodeRegionChangeEvent ev)
+    {
+        var updated = new List<NaGraphRegion>(_regions.Count);
+        foreach (var r in _regions)
+        {
+            var ids = r.NodeIds.Where(id => id != ev.NodeId).ToList();
+            if (r.Id == ev.NewRegionId && !ids.Contains(ev.NodeId))
+            {
+                ids.Add(ev.NodeId);
+            }
+            updated.Add(r with { NodeIds = ids });
+        }
+        _regions = updated;
+        Log.Add(
+            NaSeverity.Info,
+            Text.Resolve("gallery.graph.logReparented", "Node reparented"),
+            $"{ev.NodeId}: {ev.OldRegionId ?? "none"} -> {ev.NewRegionId ?? "none"}");
+    }
+
+    private async Task OnDeleteRequestedAsync(NaGraphDeleteRequest req)
+    {
+        if (req.NodeIds.Count == 0 && req.EdgeIds.Count == 0)
+        {
+            return;
+        }
+        _pendingDelete = req;
+        await DialogCallAsync("showModalDialog", _deleteDialog);
+    }
+
+    private async Task ConfirmDeleteDialogAsync()
+    {
+        if (_pendingDelete is not null)
+        {
+            var delNodes = _pendingDelete.NodeIds.ToHashSet();
+            var delEdges = _pendingDelete.EdgeIds.ToHashSet();
+            _nodes = _nodes.Where(n => !delNodes.Contains(n.Id)).ToList();
+            _edges = _edges.Where(e => !delEdges.Contains(e.Id) && !delNodes.Contains(e.From) && !delNodes.Contains(e.To)).ToList();
+            _regions = _regions.Select(r => r with { NodeIds = r.NodeIds.Where(id => !delNodes.Contains(id)).ToList() }).ToList();
+            _selectionSummary = null;
+            Log.Add(NaSeverity.Warning, Text.Resolve("gallery.graph.logDeleted", "Selection deleted"), $"{delNodes.Count} nodes · {delEdges.Count} edges");
+            _pendingDelete = null;
+        }
+        await DialogCallAsync("closeModalDialog", _deleteDialog);
+    }
+
+    private async Task CancelDeleteDialogAsync()
+    {
+        _pendingDelete = null;
+        await DialogCallAsync("closeModalDialog", _deleteDialog);
+    }
+
+    private async Task ChangeLayoutAsync(NaGraphLayoutKind layout)
+    {
+        _layout = layout;
+        if (_graphRef is not null)
+        {
+            await _graphRef.SetLayoutAsync(layout);
+        }
+    }
+
+    private async Task ExportSvgAsync()
+    {
+        if (_graphRef is null)
+        {
+            return;
+        }
+
+        var svg = await _graphRef.ExportSvgAsync();
+        if (string.IsNullOrEmpty(svg))
+        {
+            Log.Add(NaSeverity.Warning, Text.Resolve("gallery.graph.logSvgEmpty", "SVG export returned empty"));
+            return;
+        }
+
+        Log.Add(
+            NaSeverity.Success,
+            Text.Resolve("gallery.graph.logSvgOk", "SVG exported with active theme colors"),
+            $"{svg.Length:N0} bytes");
+    }
+
+    private void OnLayoutSaved(NaGraphLayoutSnapshot snapshot) =>
+        Log.Add(
+            NaSeverity.Success,
+            Text.Resolve("gallery.graph.logLayoutSaved", "Graph layout saved"),
+            $"{snapshot.Nodes.Count} nodes · {snapshot.DockingMode} · {snapshot.EdgeRouting} · {snapshot.LabelStyle}");
+
+    private void OnTextChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        Text.Changed -= OnTextChanged;
+        if (_dialogMod is not null)
+        {
+            await NaJsInterop.DisposeSafeAsync(_dialogMod);
+            _dialogMod = null;
+        }
+    }
+}

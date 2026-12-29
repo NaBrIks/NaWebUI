@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <Description>Core design system tokens, 14 themes, appearance state, multi-language JSON i18n, centralized command registry, modal dialog confirmation service, and zero-shift notification slot for NaWebUI.</Description>
+    <RootNamespace>NaWebUI.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <EmbeddedResource Include="wwwroot\i18n\*.json" LogicalName="NaWebUI.Core.i18n.%(Filename)%(Extension)" />
+    <None Include="..\..\docs\llms.txt" Pack="true" PackagePath="docs\" />
+    <None Include="..\..\docs\ARCHITECTURE.md" Pack="true" PackagePath="docs\" />
+    <None Include="..\..\docs\I18N.md" Pack="true" PackagePath="docs\" />
+    <None Include="..\..\docs\ui-principles.md" Pack="true" PackagePath="docs\" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,110 @@
+@implements IAsyncDisposable
+@inject NaUiText Text
+@inject NaHelpRegistry HelpRegistry
+@inject IJSRuntime JS
+
+<button type="button"
+        class="@(string.IsNullOrWhiteSpace(Label) ? "na-icon-btn na-help-btn" : "na-btn na-help-btn") @CssClass"
+        aria-label="@EffectiveTooltip"
+        data-tooltip="@EffectiveTooltip"
+        @onclick="OpenAsync">
+    <i class="ti ti-help-circle" aria-hidden="true"></i>
+    @if (!string.IsNullOrWhiteSpace(Label))
+    {
+        <span>@Label</span>
+    }
+</button>
+
+<dialog class="na-dialog na-help-dialog" @ref="_dialogRef" aria-label="@DialogTitle">
+    <div class="na-dialog-head">
+        <i class="ti ti-keyboard" aria-hidden="true"></i>
+        <span class="na-dialog-title">@DialogTitle</span>
+        <button type="button"
+                class="na-icon-btn"
+                aria-label="@Text.Resolve("na.common.close", "Close")"
+                @onclick="CloseAsync">
+            <i class="ti ti-x" aria-hidden="true"></i>
+        </button>
+    </div>
+    <div class="na-dialog-body na-help-dialog-body">
+        @{
+            var entries = EffectiveEntries;
+        }
+        @if (entries.Count == 0)
+        {
+            <div class="na-help-empty">@Text.Resolve("na.help.dialogEmpty", "No active component shortcuts registered on this page.")</div>
+        }
+        else
+        {
+            @foreach (var entry in entries)
+            {
+                <NaHelpContent @key="entry.Key" Help="@entry" />
+            }
+        }
+    </div>
+    <div class="na-dialog-foot">
+        <button type="button" class="na-btn" @onclick="CloseAsync">@Text.Resolve("na.common.close", "Close")</button>
+    </div>
+</dialog>
+
+@code {
+    /// <summary>Optional specific component help descriptor. When null, displays all active entries from <see cref="NaHelpRegistry"/>.</summary>
+    [Parameter] public NaComponentHelp? Help { get; set; }
+
+    /// <summary>Optional visible button text. When empty, renders a compact icon-only <c>?</c> button.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>Optional custom tooltip override.</summary>
+    [Parameter] public string? Tooltip { get; set; }
+
+    /// <summary>Optional extra CSS class appended to the trigger button.</summary>
+    [Parameter] public string? CssClass { get; set; }
+
+    private ElementReference _dialogRef;
+    private IJSObjectReference? _module;
+
+    private string EffectiveTooltip => Tooltip ?? (Help is not null
+        ? $"{Text.Resolve("na.help.title", "Cheat sheet")}: {Text.Resolve($"na.help.{Help.Key}.title", Text.Pick(Help.TitleRu, Help.TitleEn))}"
+        : Text.Resolve("na.help.buttonTooltip", "Commands and gestures cheat sheet"));
+
+    private string DialogTitle => Help is not null
+        ? Text.Resolve($"na.help.{Help.Key}.title", Text.Pick(Help.TitleRu, Help.TitleEn))
+        : Text.Resolve("na.help.dialogTitle", "Active components cheat sheet");
+
+    private IReadOnlyList<NaComponentHelp> EffectiveEntries =>
+        Help is not null ? [Help] : HelpRegistry.ActiveEntries;
+
+    private async Task OpenAsync()
+    {
+        try
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/NaWebUI.Core/js/na-dialog.mjs");
+            await _module.InvokeVoidAsync("showModalDialog", _dialogRef);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or ObjectDisposedException or TaskCanceledException or OperationCanceledException)
+        {
+            NaJsInterop.HandleDisconnect(ex, null, nameof(NaHelpButton));
+        }
+    }
+
+    private async Task CloseAsync()
+    {
+        try
+        {
+            if (_module is not null)
+            {
+                await _module.InvokeVoidAsync("closeModalDialog", _dialogRef);
+            }
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or ObjectDisposedException or TaskCanceledException or OperationCanceledException)
+        {
+            NaJsInterop.HandleDisconnect(ex, null, nameof(NaHelpButton));
+        }
+    }
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        await NaJsInterop.DisposeSafeAsync(_module);
+    }
+}

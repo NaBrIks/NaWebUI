@@ -1,0 +1,104 @@
+@page "/guide"
+@implements IDisposable
+@inject NaUiText Text
+@inject NaNotificationLog Log
+
+<PageTitle>NaWebUI Gallery — @Text.Resolve("gallery.guide.pageTitle", "NaGuide Help Guides")</PageTitle>
+
+<div class="gallery-page-fill">
+    <div class="gallery-page-head">
+        <h1>
+            <i class="ti ti-map-2" aria-hidden="true"></i>
+            <span>@Text.Resolve("gallery.guide.heading", "NaGuide Help Guides")</span>
+        </h1>
+
+        <div class="na-seg" role="group" aria-label="@Text.Resolve("gallery.guide.selectDemo", "Select demo")">
+            <button type="button"
+                    aria-pressed="@(_selectedDemo == 0)"
+                    data-tooltip="@Text.Resolve("gallery.guide.demo1Tip", "Single-layer 4-step stand without view switcher")"
+                    @onclick="() => SelectDemo(0)">
+                <span>@Text.Resolve("gallery.guide.demo1", "1. Simple")</span>
+            </button>
+            <button type="button"
+                    aria-pressed="@(_selectedDemo == 1)"
+                    data-tooltip="@Text.Resolve("gallery.guide.demo2Tip", "Orbit ring layout with curved edges")"
+                    @onclick="() => SelectDemo(1)">
+                <span>@Text.Resolve("gallery.guide.demo2", "2. Orbit")</span>
+            </button>
+            <button type="button"
+                    aria-pressed="@(_selectedDemo == 2)"
+                    data-tooltip="@Text.Resolve("gallery.guide.demo3Tip", "2 views (Simple/Detailed), contours, and filter slices")"
+                    @onclick="() => SelectDemo(2)">
+                <span>@Text.Resolve("gallery.guide.demo3", "3. Multi-contour")</span>
+            </button>
+            <button type="button"
+                    aria-pressed="@(_selectedDemo == 3)"
+                    data-tooltip="@Text.Resolve("gallery.guide.demo4Tip", "All 16 palette hues, nested contour, and ResizeObserver test")"
+                    @onclick="() => SelectDemo(3)">
+                <span>@Text.Resolve("gallery.guide.demo4", "4. Palette 16×3")</span>
+            </button>
+        </div>
+
+        <span class="na-spacer"></span>
+
+        @if (_selectedDemo == 3)
+        {
+            <button type="button"
+                    class="na-btn @(_expandedText ? "na-btn-primary" : "")"
+                    data-tooltip="@Text.Resolve("gallery.guide.expandTextTip", "Expand card text to verify live SVG arrow recalculation")"
+                    @onclick="() => _expandedText = !_expandedText">
+                <i class="ti ti-text-size" aria-hidden="true"></i>
+                <span>@(_expandedText ? Text.Resolve("gallery.guide.compactText", "Compact text") : Text.Resolve("gallery.guide.expandText", "Expand text"))</span>
+            </button>
+        }
+
+        <NaHelpButton Help="NaWebUI.Guide.NaGuideHelp.Default" />
+    </div>
+
+    <section class="na-panel gallery-guide-box" style="flex:1 1 auto;min-height:0;display:flex;flex-direction:column;">
+        <NaGuide Document="@ActiveDocument"
+                 HeightPx="650"
+                 OnActionClick="OnGuideAction" />
+    </section>
+</div>
+
+@code {
+    private int _selectedDemo;
+    private bool _expandedText;
+
+    private NaGuideDocument ActiveDocument => _selectedDemo switch
+    {
+        0 => GuideGalleryFactory.CreateSimplePipeline(Text),
+        1 => GuideGalleryFactory.CreateOrbitCycle(Text),
+        2 => GuideGalleryAdvancedFactory.CreateMultiContourWorkflow(Text),
+        _ => GuideGalleryAdvancedFactory.CreateExtendedPaletteStand(Text, _expandedText),
+    };
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        Text.Changed += OnTextChanged;
+    }
+
+    private void SelectDemo(int index)
+    {
+        _selectedDemo = index;
+        if (index != 3)
+        {
+            _expandedText = false;
+        }
+    }
+
+    private void OnGuideAction(NaGuideActionEvent ev)
+    {
+        Log.Add(NaSeverity.Info, Text.Resolve("gallery.guide.logAction", "Inspector action"), $"{ev.Label} ({ev.NodeId})");
+    }
+
+    private void OnTextChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Text.Changed -= OnTextChanged;
+    }
+}

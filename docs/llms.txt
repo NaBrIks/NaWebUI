@@ -1,0 +1,131 @@
+# NaWebUI
+
+> Dense industrial UI component library for `.NET 11` (`net11.0`) Blazor Interactive Server RCLs and standalone HTTP-safe zero-dependency ES modules (`core/js/*.mjs`). MIT license.
+
+## Architecture & Invariants
+
+- Headless interaction mechanics separated from markup and styling.
+- No copy-paste `shadcn/ui` distribution, no separate documentation MCP server, no commercial grid dependencies.
+- All packages ship XML documentation (`GenerateDocumentationFile=true`) and `README.md`.
+- Visual rules: Tabler Icons (`ti ti-*`) or clean inline SVG (no emoji/UTF glyphs); custom `data-tooltip` with `>= 32px` clearance (no native `title`); zero toast/alert/layout shift (confirmations only inside `<dialog>`); dense single-row tables with fixed CSS Grid action columns.
+- Zero-dependency ESM JS compatible with plain `http://` origins (no `crypto.randomUUID()` requirement).
+- Dates formatted as `yyyy.MM.dd`; durations as `HH:mm:ss`.
+
+## CSS Token Architecture (`core/css/`)
+
+4 strict layers using `--na-*` custom properties:
+
+1. `na-primitives.css` — palette scales, spacing, radii, typography (`14px` body, `13px` tables, `tabular-nums`), z-index.
+2. `na-semantic.css` — `--na-bg-*`, `--na-fg-*`, `--na-border-*`, `--na-accent-*`, and 5 status groups (`info`, `success`, `warning`, `danger`, `neutral`), each exposing:
+   - `--na-<status>-fg`
+   - `--na-<status>-bg-subtle`
+   - `--na-<status>-border-subtle`
+   - `--na-<status>-solid`
+   - `--na-<status>-on-solid`
+3. `na-themes.css` & `na-density.css` — `[data-na-theme="..."]` and `[data-na-density="nano|mini|norm"]`, `[data-na-panel-scheme="compact|rounded|square"]`.
+4. Component stylesheets — `na-shell.css`, `na-ribbon.css`, `na-table.css`, `na-image-viewer.css`, `na-timeline.css`, `na-graph.css`, `na-guide.css` (consuming Layer 2 only).
+   - Extended categorical palette: `na-diagram-palette.css` (16 named hues × 3 variants `soft`/`base`/`vivid` derived with `color-mix(in srgb, ...)` against active themes).
+
+## Built-in Themes (14)
+
+- **Light (5):** `light`, `cream` (default), `paper`, `control`, `office`.
+- **Dark (5):** `dark`, `emerald`, `cosmos`, `terminal`, `blueprint`.
+- **Seasonal (4):** `spring`, `summer`, `autumn` (`color-scheme: dark`), `winter`.
+
+Every dark theme sets `color-scheme: dark` and keeps `--na-info-solid` visually distinct from `--na-accent-solid`.
+
+## Pure ESM Modules (`core/js/*.mjs`)
+
+- `na-core.mjs`: `createNaId(prefix)`, `computeFloatingPosition(anchorRect, floatingSize, viewport, options)`, `topmostOpenDialog(doc)`, `pushDismissLayer(onDismiss, doc)`, `attachPointerDrag(element, handlers)`, `observeResize(target, callback)`, `copyTextToClipboard(text, doc)`, `createLiveCommand(sendFn, options)`, `createAppearanceController(options)`, `NA_THEMES`, `NA_DENSITIES`, `NA_FONT_SCALES`, `NA_PANEL_SCHEMES`, `NA_LOCALES`, `NA_COMPONENT_HELP`, `renderComponentHelp`, `registerI18n`, `loadI18nJson`, `setLocale`, `getLocale`, `onLocaleChange`, `syncLocaleFromDocument`, `setTextResolver`, `t`, `renderNaIcon`, `installBrowserZoomGuard`.
+- `na-commands.mjs`: `createCommandRegistry()`, `formatCommandTooltip(cmd)` (group metadata, `S`/`M`/`L` default sizes, `mounted`/`focused` context scopes, shortcut bindings).
+- `na-context-menu.mjs`: `openContextMenu(anchorOrPoint, items, options)`, `closeContextMenu()`, `resolveMenuItems()` (shared top-layer `popover="manual"` menu with keyboard nav, `checkbox`, `radio`, `submenu`, `header`, `separator`, `commandId`, custom `renderItem`).
+- `na-dialog.mjs`: `showModalDialog(dialog)`, `closeModalDialog(dialog)`, `positionAppearanceMenu(detailsEl)`, `bindAppearanceMenu(detailsEl)`, `computeFloatingPosition`.
+- `na-tooltip.mjs`: `initTooltips(options)` (declarative `data-tooltip`, `popover="manual"`, `>= 32px` clearance, Escape hides tooltip without closing `<dialog>`).
+- `na-shell.mjs`: `readMenuState(storagePrefix)`, `writeMenuState(storagePrefix, collapsed)`, `initShell(root, options)`.
+- `na-ribbon.mjs`: `setExternalDrag(event, scope, item)`, `nextTabIndex(index, key, count, vertical)`, `focusNode(root, id)`, `openMenu(root, menu, id)`, `attach(root, receiver)`, `dispose(root)`, `mountStandaloneRibbon(container, config)`.
+- `na-table.mjs`: `loadLayout(storageKey)`, `saveLayout(storageKey, json)`, `clearLayout(storageKey)`, `calculateColumnResize(startWidths, colIndex, dx, options)`, `parseSortValue(rawText, sortKind)`, `measureColumnWidths(table, options)`, `attachTable(table, options)`.
+- `na-image-viewer.mjs`: `clamp`, `createCameraState`, `computeBaseScale`, `computePaneTransform`, `clientToModel`, `modelToClient`, `applyZoomAt`, `applyPan`, `nudgeTrim`, `resetTrim`, `resetCamera`, `formatTrimDelta`, `groupImages`, `FrameCache`, `mountImageViewer(container, options)`.
+- `na-timeline.mjs`: `EventIndex`, `packSubLanes(events)`, `snapToNearestEvent(events, targetMs, maxDeltaMs)`, `computeNiceTicks(startMs, endMs, plotWidthPx)`, `mountTimeline(container, options)`.
+- `na-graph.mjs`: `convexHull(points)`, `chaikinClosed(points, iterations)`, `closedCurveSvgPath(points)`, `registerNodeShape`, `getNodeShape`, `registerDockingStrategy`, `registerNodeRenderer`, `registerEdgeRenderer`, `registerLabelRenderer`, `computePortAssignments`, `routeEdgePath(sourceBox, targetBox, obstacles, parallelIndex, parallelCount)`, `computeLayout(nodes, edges, regions, kind)`, `mountGraph(container, options)`, `mountGraphForBlazor`.
+- `na-graph-editor.mjs` (lazy-loaded when `Editable = true`): `findNearestSnapTarget`, `hitTestRegion`, `rectIntersectsBox`, `createGraphEditor`, `attachGraphEditor`.
+- `na-guide.mjs`: `validateGuideDocument(doc)`, `pickPortSide(fromRect, toRect, fromSide, toSide)`, `computePortPoint(rect, side, index, count)`, `routeGuideEdge(fromRect, toRect, obstacles, options)`, `resolvePillPlacements(pills, obstacles, options)`, `mountGuide(container, doc, options)`.
+
+## .NET 11 NuGet Packages (9)
+
+### 1. `NaWebUI.Core`
+- Key types: `NaThemeCatalog`, `NaThemeDefinition`, `NaThemeFamily`, `NaDensity`, `NaFontScale`, `NaPanelScheme`, `NaSeverity`, `NaAppearanceOptions`, `NaAppearanceState`, `NaConfirmService`, `NaConfirmRequest`, `NaConfirmItem`, `NaNotificationLog`, `NaNotificationEntry`, `NaUiText`, `NaLocaleCatalog`, `NaIcon`, `NaMenuItem`, `NaMenuItemKind`, `NaCommandRegistry`, `NaCommandDescriptor`, `NaCommandGroupDescriptor`, `NaCommandSize`, `NaCommandKind`, `NaHelpRegistry`, `NaJsInterop`, `NaCoreServiceCollectionExtensions`.
+- Components: `<NaAppearanceMenu />`, `<NaConfirmDialog />`, `<NaNotificationSlot />`, `<NaIconView />`, `<NaHelpContent />`, `<NaHelpDock />`, `<NaHelpButton />`.
+- Bundled docs inside `.nupkg`: `docs/llms.txt`, `docs/ARCHITECTURE.md`, `docs/I18N.md`, `docs/ui-principles.md` (alongside `README.md` and XML-docs).
+- Embedded i18n dictionaries: `ru`, `en`, `de`, `fr`, `zh` (`core/i18n/*.json` -> `wwwroot/i18n/*.json`).
+- Shared static assets (`na-core.mjs`, `na-dialog.mjs`, `na-commands.mjs`, `na-context-menu.mjs`, `na-diagram-palette.css`) are owned solely by `NaWebUI.Core` to prevent ASP.NET Core 11 `MapStaticAssets()` collisions.
+- Setup:
+  ```csharp
+  builder.Services.AddNaWebUICore(o => {
+      o.StoragePrefix = "myapp.ui";
+      o.DefaultTheme = "cream";
+      o.DefaultDensity = NaDensity.Nano;
+  });
+  ```
+- CSS: `_content/NaWebUI.Core/icons/tabler-icons.css`, `na-primitives.css`, `na-semantic.css`, `na-themes.css`, `na-density.css`, `na-base.css`.
+
+### 2. `NaWebUI.Tooltip`
+- Key types: `NaTooltipOptions`.
+- Components: `<NaTooltipHost />` (place once inside root interactive layout).
+
+### 3. `NaWebUI.Shell`
+- Direction A fixed `100dvh` application shell (`topbar / sidebar + main / footer`).
+- Key types: `NaShellOptions`, `NaNavItem`, `NaShellServiceCollectionExtensions`.
+- Components: `<NaAppShell />`, `<NaNavBranch />`.
+- CSS: `_content/NaWebUI.Shell/css/na-shell.css`.
+- Setup:
+  ```csharp
+  builder.Services.AddNaWebUIShell(o => {
+      o.AppName = "My App";
+      o.Version = "1.0";
+      o.Navigation = [
+          new NaNavItem("Overview", "/", "home", Exact: true),
+          new NaNavItem("Settings", "/settings", "settings", Settings: true),
+      ];
+  });
+  ```
+
+### 4. `NaWebUI.Ribbon`
+- Direction B composable command ribbon with fixed expanded panel height (`--na-rk-panel-size: 92px`), `Start`/`End` tab alignment, isolated `HeaderContent` slot (`data-na-rk-header`), and delegated context menus.
+- Model types: `RibbonDocument`, `RibbonTab`, `RibbonGroup`, `RibbonPlacement` (including `StartNewColumn` for vertical column breaks), `RibbonTabAlignment`, `RibbonSize`, `RibbonControlKind`, `ActionDescription`, `NavigationTarget`, `RibbonContribution`, `RibbonView`, `RibbonChoiceItem`, `RibbonDropItem`, `RibbonSaveResult`.
+- Editing types: `RibbonEditor`, `RibbonEditPolicy`, `RibbonEditRules`, `RibbonEditResult`, `RibbonEditorSession`, `RibbonEditOperation` (`RibbonAddTab`, `RibbonAddGroup`, `RibbonAddItem`, `RibbonMoveItem`, `RibbonCopyItem`, `RibbonRemoveNode`, `RibbonRenameNode`, `RibbonSetPinned`, `RibbonSetSize`, `RibbonSetTabAlignment`).
+- Commands: `RibbonCommandDispatcher`, `CommandInvocation`, `CommandResult`.
+- Components: `<NaRibbon View="..." ActiveTabId="..." ActiveTabChanged="..." CommandInvoked="..." />`.
+- CSS: `_content/NaWebUI.Ribbon/css/na-ribbon.css`.
+- Note: JSON serialization uses `JavaScriptEncoder.Create(UnicodeRanges.All)` (unescaped Unicode, HTML-safe `<script>` escaping).
+
+### 5. `NaWebUI.Table`
+- Dense single-row table with dual-mode `Shift` column resizing, one-frame `fitColumns()`, fixed CSS Grid actions, and `localStorage` layout persistence (`na.dt.<storageKey>`).
+- Key types: `NaColumnKind`, `NaSortDirection`, `NaFilterOption`, `NaTableColumnDefinition`, `NaTableColumnLayout`, `NaTableFilterEngine`, `NaTableSorter`, `NaDataTableText`.
+- Components: `<NaDataTable TItem="..." Items="..." StorageKey="..." RowKey="..." />`, `<NaDataTableColumn />`, `<NaActionGrid Columns="..." />`, `<NaResolutionCell Width="..." Height="..." />`.
+- CSS: `_content/NaWebUI.Table/css/na-table.css`.
+- Numeric filters: `n`, `>n`, `>=n`, `<n`, `<=n`, `min..max`. Date format: `yyyy.MM.dd`. Duration format: `HH:mm:ss`.
+
+### 6. `NaWebUI.ImageViewer`
+- Unified image viewer, always-grouped gallery (flat list = 1 headerless group), and synchronous A/B comparator (`Single`, `SideBySide`, `SplitWipe`, `Overlay`, `Diff`).
+- Sync modes: `ExactLock` (ignores trim) and `CoupledWithTrim` (shared zoom/pan preserving relative offset and scale ratio; `Shift` trims target pane).
+- Key types: `NaImageItem`, `NaImageGroup`, `NaImageGroupByDefinition`, `NaImageGrouper`, `NaImageCompareMode`, `NaImageSyncMode`, `NaImageTrimDelta`, `NaImageOverlayShape`, `NaImageViewerText`.
+- Components: `<NaImageViewer />`, `<NaImageViewerDialog />`.
+- CSS: `_content/NaWebUI.ImageViewer/css/na-image-viewer.css`.
+
+### 7. `NaWebUI.Timeline`
+- Multi-lane DPR-aware Canvas event timeline with `EventIndex` segment tree, `packSubLanes`, `snapToNearestEvent`, 2-tier ruler, and 256-bin histogram range navigator.
+- Key types: `NaTimelineLane`, `NaTimelineEvent`, `NaTimelineLink`, `NaTimelineAnnotation`, `NaTimelineInspectEventArgs`.
+- Components: `<NaTimeline Title="..." Lanes="..." Events="..." Links="..." Annotations="..." HeightPx="320" OnInspect="..." />`.
+- CSS: `_content/NaWebUI.Timeline/css/na-timeline.css`.
+
+### 8. `NaWebUI.Graph`
+- Interactive SVG node/edge graph with 5 layouts (`Layered`, `Radial`, `Grouped`, `Circular`, `Elastic`), Chaikin contour regions with draggable Crown Pills, obstacle-avoiding Bezier routing, 1-hop focus, stroke scales (`Soft`, `Fixed`, `Zoom`), and SVG/PNG export.
+- Key types: `NaGraphNode`, `NaGraphEdge`, `NaGraphRegion`, `NaGraphLayoutKind`, `NaGraphStrokeScale`.
+- Components: `<NaGraph Title="..." Nodes="..." Edges="..." Regions="..." Layout="NaGraphLayoutKind.Layered" StrokeScale="NaGraphStrokeScale.Soft" HeightPx="420" OnNodeSelect="..." />`.
+- CSS: `_content/NaWebUI.Graph/css/na-graph.css`.
+
+### 9. `NaWebUI.Guide`
+- Interactive explanatory help guides with two-layer rendering (HTML/CSS Grid cards + `ResizeObserver`-driven SVG overlay), `Swimlanes` and `Orbit` layouts, 16×3 `color-mix` categorical palette, marching-ants target rings, comet animations (`prefers-reduced-motion` fallback), and fixed right inspector.
+- Key types: `NaGuideDocument`, `NaGuideView`, `NaGuideSlice`, `NaGuideColumn`, `NaGuideContour`, `NaGuideNode`, `NaGuideEdge`, `NaGuideFlow`, `NaGuideFlowStep`, `NaGuideInspector`, `NaGuideActionLink`, `NaGuideActionEvent`, `NaGuideValidator`, `NaGuideValidationError`, `NaGuideHelp`, `NaGuideLayoutKind`, `NaGuideTone`, `NaGuideToneVariant`, `NaGuideEdgeRouting`, `NaGuideSide`.
+- Components: `<NaGuide Document="..." HeightPx="600" OnNodeSelect="..." OnViewChange="..." OnSliceChange="..." OnActionClick="..." />`.
+- CSS: `_content/NaWebUI.Core/css/na-diagram-palette.css`, `_content/NaWebUI.Guide/css/na-guide.css`.

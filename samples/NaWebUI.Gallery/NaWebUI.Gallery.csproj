@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <Description>Interactive Blazor Server component gallery and cheat sheet for NaWebUI.</Description>
+    <RootNamespace>NaWebUI.Gallery</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\NaWebUI.Core\NaWebUI.Core.csproj" />
+    <ProjectReference Include="..\..\src\NaWebUI.Tooltip\NaWebUI.Tooltip.csproj" />
+    <ProjectReference Include="..\..\src\NaWebUI.Shell\NaWebUI.Shell.csproj" />
+    <ProjectReference Include="..\..\src\NaWebUI.Ribbon\NaWebUI.Ribbon.csproj" />
+    <ProjectReference Include="..\..\src\NaWebUI.Table\NaWebUI.Table.csproj" />
+    <ProjectReference Include="..\..\src\NaWebUI.ImageViewer\NaWebUI.ImageViewer.csproj" />
+    <ProjectReference Include="..\..\src\NaWebUI.Timeline\NaWebUI.Timeline.csproj" />
+    <ProjectReference Include="..\..\src\NaWebUI.Graph\NaWebUI.Graph.csproj" />
+    <ProjectReference Include="..\..\src\NaWebUI.Guide\NaWebUI.Guide.csproj" />
+  </ItemGroup>
+</Project>

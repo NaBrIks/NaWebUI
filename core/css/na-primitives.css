@@ -1,0 +1,42 @@
+/* NaWebUI Layer 1: Primitives (scales, typography, radii, z-index) */
+:root {
+  --na-font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --na-font-mono: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", "Courier New", monospace;
+  --na-font-serif: Georgia, "Times New Roman", serif;
+
+  /* Readability-preserving industrial typography: density changes spacing, never shrinks font */
+  --na-text-base: 14px;
+  --na-text-table: 13px;
+  --na-text-sm: 12px;
+  --na-text-xs: 11px;
+  --na-line-height: 1.3;
+  --na-line-height-tight: 1.18;
+
+  --na-radius-none: 0px;
+  --na-radius-xs: 2px;
+  --na-radius-sm: 3px;
+  --na-radius-md: 6px;
+  --na-radius-lg: 8px;
+
+  --na-space-1: 2px;
+  --na-space-2: 4px;
+  --na-space-3: 6px;
+  --na-space-4: 8px;
+  --na-space-5: 10px;
+  --na-space-6: 12px;
+  --na-space-7: 16px;
+
+  --na-z-base: 1;
+  --na-z-sticky: 20;
+  --na-z-dropdown: 60;
+  --na-z-overlay: 120;
+  --na-z-dialog: 200;
+  --na-z-tooltip: 9999;
+
+  --na-topbar-height: 40px;
+  --na-footer-height: 28px;
+  --na-sidebar-width: 210px;
+  --na-sidebar-collapsed-width: 48px;
+  --na-icon-hit: 24px;
+  --na-focus-ring-width: 2px;
+}

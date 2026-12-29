@@ -1,0 +1,334 @@
+@namespace NaWebUI.Ribbon
+
+<header class="@RootClass"
+        @ref="root"
+        aria-label="@Text.Ribbon"
+        data-na-rk-root="@instanceId"
+        data-na-rk-editing="@(Editing ? "true" : null)"
+        data-na-rk-external-scope="@ExternalDragScope">
+    @if (Renderer is not null)
+    {
+        @Renderer(new RibbonRenderContext(View, ActiveTab?.Id, Editing, Collapsed, Orientation, SelectTab, Invoke, Edited, Dropped, HeaderContent) { NodeClass = NodeClass })
+    }
+    else
+    {
+        <div class="na-rk-leading" data-na-rk-target="@(CanEdit(RibbonDocument.LeadingId, RibbonEditRules.AddChildren) ? RibbonDocument.LeadingId : null)">
+            @foreach (var placement in View.Leading)
+            {
+                @Item(placement, RibbonDocument.LeadingId)
+            }
+        </div>
+        <div class="na-rk-caption">
+            @TabList(RibbonTabAlignment.Start)
+            @TabList(RibbonTabAlignment.End)
+            <div class="na-rk-caption-tools">
+                @if (CanEdit(RibbonDocument.RootId, RibbonEditRules.AddChildren))
+                {
+                    <button class="na-rk-icon-button"
+                            type="button"
+                            data-tooltip="@Text.AddTab"
+                            aria-label="@Text.AddTab"
+                            @onclick="CreateTab">
+                        <i class="ti ti-plus" aria-hidden="true"></i>
+                    </button>
+                }
+                <div class="na-rk-trailing" data-na-rk-target="@(CanEdit(RibbonDocument.TrailingId, RibbonEditRules.AddChildren) ? RibbonDocument.TrailingId : null)">
+                    @foreach (var placement in View.Trailing)
+                    {
+                        @Item(placement, RibbonDocument.TrailingId)
+                    }
+                    <details class="na-rk-error" style="@(string.IsNullOrWhiteSpace(Error) ? "visibility:hidden" : null)">
+                        <summary aria-label="@Text.OperationDetails" data-tooltip="@Text.OperationDetails">
+                            <i class="ti ti-info-circle" aria-hidden="true"></i>
+                        </summary>
+                        <div>@Error</div>
+                    </details>
+                </div>
+                @if (HeaderContent is not null)
+                {
+                    <div class="na-rk-header-content" data-na-rk-header="true">@HeaderContent</div>
+                }
+            </div>
+        </div>
+        @if (ShowPanel && ActiveTab is { } active)
+        {
+            <div class="na-rk-panel" id="@PanelDomId" role="tabpanel" aria-labelledby="@TabDomId(active.Id)">
+                @foreach (var group in active.Groups)
+                {
+                    <section @key="group.Id"
+                             class='@WithNodeClass(group.Id, "na-rk-group")'
+                             aria-label="@group.Title"
+                             data-na-rk-node="@group.Id"
+                             data-na-rk-parent="@active.Id"
+                             data-na-rk-kind="group"
+                             data-na-rk-target="@(CanEdit(group.Id, RibbonEditRules.AddChildren) ? group.Id : null)">
+                        <div class="na-rk-group-items">
+                            @foreach (var placement in group.Items)
+                            {
+                                @Item(placement, group.Id)
+                            }
+                        </div>
+                        @if (CanRequestMenu(group.Id))
+                        {
+                            <button class="na-rk-group-label"
+                                    type="button"
+                                    draggable="@Bool(CanEdit(group.Id, RibbonEditRules.Move))"
+                                    data-na-rk-drag="@group.Id"
+                                    @onclick="args => RequestMenu(group.Id, args.ClientX, args.ClientY)"
+                                    @oncontextmenu="args => RequestMenu(group.Id, args.ClientX, args.ClientY)"
+                                    @oncontextmenu:preventDefault
+                                    @oncontextmenu:stopPropagation="@CanRequestMenu(group.Id)">@group.Title</button>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(group.Title))
+                        {
+                            <span class="na-rk-group-label">@group.Title</span>
+                        }
+                    </section>
+                }
+                @if (CanEdit(active.Id, RibbonEditRules.AddChildren))
+                {
+                    <button class="na-rk-icon-button na-rk-add-group"
+                            type="button"
+                            aria-label="@Text.AddGroup"
+                            data-tooltip="@Text.AddGroup"
+                            @onclick="() => CreateGroup(active.Id)">
+                        <i class="ti ti-plus" aria-hidden="true"></i>
+                    </button>
+                }
+            </div>
+        }
+        @if (Editing && menuId is { } id)
+        {
+            <dialog class="na-rk-menu" @ref="menu" aria-label="@Text.EditPlacement" @onclose="CloseMenu">
+                @if (CanEdit(id, RibbonEditRules.Rename))
+                {
+                    <label>
+                        <span>@Text.Label</span>
+                        <input value="@Label(id)" maxlength="120" @onchange="args => ChangeLabel(id, args.Value?.ToString())" />
+                    </label>
+                }
+                @if (FindPlacement(id) is { } item && CanEdit(id, RibbonEditRules.ChangePresentation))
+                {
+                    <div class="na-rk-menu-row" role="group" aria-label="@Text.Size">
+                        @foreach (var size in Enum.GetValues<RibbonSize>())
+                        {
+                            <button type="button" aria-pressed="@Bool(item.Size == size)" @onclick="() => Apply(new RibbonSetSize(id, size))">@SizeLabel(size)</button>
+                        }
+                    </div>
+                }
+                @if (View.Tabs.FirstOrDefault(tab => tab.Id == id) is { } alignedTab && CanEdit(id, RibbonEditRules.ChangePresentation))
+                {
+                    <div class="na-rk-menu-row">
+                        <button type="button" aria-pressed="@Bool(alignedTab.Alignment == RibbonTabAlignment.Start)" @onclick="() => Apply(new RibbonSetTabAlignment(id, RibbonTabAlignment.Start))">@Text.AlignStart</button>
+                        <button type="button" aria-pressed="@Bool(alignedTab.Alignment == RibbonTabAlignment.End)" @onclick="() => Apply(new RibbonSetTabAlignment(id, RibbonTabAlignment.End))">@Text.AlignEnd</button>
+                        <button type="button" aria-pressed="@Bool(alignedTab.Alignment is null)" @onclick="() => Apply(new RibbonSetTabAlignment(id, null))">@Text.AlignDefault</button>
+                    </div>
+                }
+                @if (CanEdit(id, RibbonEditRules.ChangePresentation))
+                {
+                    <button type="button" @onclick="() => Apply(new RibbonSetPinned(id, !IsPinned(id)))">@(IsPinned(id) ? Text.Unpin : Text.Pin)</button>
+                }
+                @if (CanEdit(id, RibbonEditRules.Move))
+                {
+                    <div class="na-rk-menu-row">
+                        <button type="button" disabled="@(!CanShift(id, -1))" @onclick="() => Shift(id, -1)">@Text.Earlier</button>
+                        <button type="button" disabled="@(!CanShift(id, 1))" @onclick="() => Shift(id, 1)">@Text.Later</button>
+                    </div>
+                }
+                @if (FindPlacement(id) is { } placement && (CanEdit(id, RibbonEditRules.Move) || CanEdit(id, RibbonEditRules.Copy)))
+                {
+                    <div class="na-rk-menu-targets" aria-label="@Text.Destination">
+                        @foreach (var destination in Destinations())
+                        {
+                            <div class="na-rk-menu-row">
+                                <span>@destination.Tab / @destination.Group.Title</span>
+                                @if (CanEdit(id, RibbonEditRules.Move))
+                                {
+                                    <button type="button" @onclick="() => Apply(new RibbonMoveItem(id, destination.Group.Id))">@Text.Move</button>
+                                }
+                                @if (CanEdit(id, RibbonEditRules.Copy) && View.Actions.TryGetValue(placement.ActionKey, out var action) && action.CanPlace)
+                                {
+                                    <button type="button" @onclick="() => Apply(new RibbonCopyItem(id, NewId(), destination.Group.Id))">@Text.Copy</button>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+                <div class="na-rk-menu-row">
+                    @if (CanEdit(id, RibbonEditRules.Remove))
+                    {
+                        <button type="button" @onclick="() => Apply(new RibbonRemoveNode(id))">@Text.Remove</button>
+                    }
+                    <button type="button" @onclick="CloseMenu">@Text.Close</button>
+                </div>
+            </dialog>
+        }
+    }
+</header>
+
+@code {
+    private RenderFragment TabList(RibbonTabAlignment alignment) => @<text>
+        @{
+            var tabs = TabsAt(alignment);
+            var atEnd = alignment == RibbonTabAlignment.End;
+        }
+        @if (tabs.Length > 0)
+        {
+            <nav class="na-rk-tabs @(atEnd ? "na-rk-tabs-end" : null)"
+                 role="tablist"
+                 aria-label="@(atEnd ? Text.EndTabs : Text.Tabs)"
+                 aria-orientation="@(Orientation == RibbonOrientation.Top ? "horizontal" : "vertical")">
+                @foreach (var tab in tabs)
+                {
+                    var selected = tab.Id == ActiveTab?.Id;
+                    <button @key="tab.Id"
+                            class='@WithNodeClass(tab.Id, View.TransientIds.Contains(tab.Id) ? "na-rk-tab na-rk-context-tab" : "na-rk-tab")'
+                            type="button"
+                            role="tab"
+                            id="@TabDomId(tab.Id)"
+                            data-na-rk-align="@(atEnd ? "end" : "start")"
+                            data-na-rk-tab="@tab.Id"
+                            data-na-rk-node="@tab.Id"
+                            data-na-rk-parent="@RibbonDocument.RootId"
+                            data-na-rk-kind="tab"
+                            data-na-rk-tab-group="@tab.Groups.FirstOrDefault(group => CanEdit(group.Id, RibbonEditRules.AddChildren))?.Id"
+                            data-na-rk-tab-add="@Bool(CanEdit(tab.Id, RibbonEditRules.AddChildren))"
+                            aria-controls="@(selected && ShowPanel ? PanelDomId : null)"
+                            aria-selected="@Bool(selected)"
+                            tabindex="@(selected ? 0 : -1)"
+                            draggable="@Bool(CanEdit(tab.Id, RibbonEditRules.Move))"
+                            @onclick="() => SelectTab(tab.Id)"
+                            @oncontextmenu="args => RequestMenu(tab.Id, args.ClientX, args.ClientY)"
+                            @oncontextmenu:preventDefault="@CanRequestMenu(tab.Id)"
+                            @oncontextmenu:stopPropagation="@CanRequestMenu(tab.Id)">@tab.Title</button>
+                }
+            </nav>
+        }
+    </text>;
+
+    private RenderFragment Item(RibbonPlacement placement, string? parentId = null) => @<text>
+        @if (View.Actions.TryGetValue(placement.ActionKey, out var action) && action.Visible)
+        {
+            var title = placement.TitleOverride ?? action.Title;
+            var tooltip = action.Tooltip ?? title;
+            var edit = CanOpenMenu(placement.Id) && !action.AllowInEdit;
+            var enabled = action.Enabled && !action.Busy && (!Editing || action.AllowInEdit);
+            var iconKey = placement.IconOverride ?? action.IconKey;
+            var showLabel = placement.ShowLabel && action.ShowLabel;
+            var externalContent = enabled && !edit ? ContentTemplate?.Invoke(action) : null;
+            <div @key="placement.Id"
+                 class="@ItemClass(placement, edit)"
+                 data-na-rk-node="@placement.Id"
+                 data-na-rk-parent="@parentId"
+                 data-na-rk-kind="item"
+                 draggable="@Bool(parentId is not null && CanEdit(placement.Id, RibbonEditRules.Move) && !placement.UserPinned)"
+                 @oncontextmenu="args => RequestMenu(placement.Id, args.ClientX, args.ClientY)"
+                 @oncontextmenu:preventDefault="@CanRequestMenu(placement.Id)"
+                 @oncontextmenu:stopPropagation="@CanRequestMenu(placement.Id)">
+                @if (externalContent is not null)
+                {
+                    @externalContent
+                }
+                else if (action.Kind == RibbonControlKind.Separator && !edit)
+                {
+                    <div class="na-rk-separator" role="separator" aria-orientation="vertical"></div>
+                }
+                else if (action.Kind == RibbonControlKind.Status && !edit)
+                {
+                    <span class="na-rk-action na-rk-status" data-tooltip="@tooltip">@ItemContent(action, iconKey, title, showLabel)</span>
+                }
+                else if (action.Kind == RibbonControlKind.Select && !edit)
+                {
+                    <label class="na-rk-field" data-tooltip="@tooltip">
+                        <span class="@(showLabel ? null : "na-rk-sr-only")">@title</span>
+                        <select aria-label="@title"
+                                value="@action.Value"
+                                disabled="@(!enabled)"
+                                @onchange="args => Invoke(new CommandInvocation(placement.ActionKey, placement.Id, args.Value?.ToString()))">
+                            @foreach (var choice in action.Choices ?? [])
+                            {
+                                <option value="@choice.Value">@choice.Label</option>
+                            }
+                        </select>
+                    </label>
+                }
+                else if (action.Kind == RibbonControlKind.Choice && !edit)
+                {
+                    <div class="na-rk-choice" role="group" aria-label="@title" data-tooltip="@tooltip">
+                        @foreach (var choice in action.Choices ?? [])
+                        {
+                            var selected = string.Equals(choice.Value, action.Value, StringComparison.Ordinal);
+                            <button type="button"
+                                    disabled="@(!enabled)"
+                                    aria-pressed="@Bool(selected)"
+                                    aria-label="@choice.Label"
+                                    data-tooltip="@(choice.Tooltip ?? choice.Label)"
+                                    @onclick="() => Invoke(new CommandInvocation(placement.ActionKey, placement.Id, choice.Value))">
+                                @if (IsTablerIcon(choice.IconKey))
+                                {
+                                    <i class="@NormalizeTablerIcon(choice.IconKey!)" aria-hidden="true"></i>
+                                }
+                                <span>@choice.Label</span>
+                            </button>
+                        }
+                    </div>
+                }
+                else if ((action.Kind is RibbonControlKind.TextInput or RibbonControlKind.NumberInput) && !edit)
+                {
+                    <label class="na-rk-field" data-tooltip="@tooltip">
+                        <span class="@(showLabel ? null : "na-rk-sr-only")">@title</span>
+                        <input aria-label="@title"
+                               type="@(action.Kind == RibbonControlKind.NumberInput ? "number" : "text")"
+                               min="@action.Min"
+                               max="@action.Max"
+                               step="@action.Step"
+                               value="@action.Value"
+                               disabled="@(!enabled)"
+                               @onchange="args => Invoke(new CommandInvocation(placement.ActionKey, placement.Id, args.Value?.ToString()))" />
+                    </label>
+                }
+                else if (enabled && !Editing && action.Navigation is { } target && target.IsSafe())
+                {
+                    <a class="@(showLabel ? "na-rk-action" : "na-rk-action na-rk-icon-only")"
+                       href="@target.Href"
+                       aria-current="@(action.Checked ? "page" : null)"
+                       target="@(target.NewTab ? "_blank" : null)"
+                       rel="@(target.NewTab ? "noopener noreferrer" : null)"
+                       data-tooltip="@tooltip"
+                       aria-label="@title">
+                        @ItemContent(action, iconKey, title, showLabel)
+                    </a>
+                }
+                else
+                {
+                    <button class="@(showLabel ? "na-rk-action" : "na-rk-action na-rk-icon-only")"
+                            type="button"
+                            disabled="@(!enabled && !edit)"
+                            aria-label="@title"
+                            data-tooltip="@tooltip"
+                            aria-pressed="@(action.Kind == RibbonControlKind.Toggle || action.Checked ? Bool(action.Checked) : null)"
+                            aria-busy="@(action.Busy ? "true" : null)"
+                            @onclick="() => edit ? OpenMenu(placement.Id) : Invoke(new CommandInvocation(placement.ActionKey, placement.Id))">
+                        @ItemContent(action, iconKey, title, showLabel)
+                    </button>
+                }
+            </div>
+        }
+    </text>;
+
+    private RenderFragment ItemContent(ActionDescription action, string? iconKey, string title, bool showLabel) => @<text>
+        @if (IconTemplate is not null)
+        {
+            @IconTemplate(action with { IconKey = iconKey })
+        }
+        else if (IsTablerIcon(iconKey))
+        {
+            <i class="na-rk-icon-font @NormalizeTablerIcon(iconKey!)" aria-hidden="true"></i>
+        }
+        else if (IconStyle(iconKey) is { } iconStyle)
+        {
+            <span class="na-rk-icon" aria-hidden="true" style="@iconStyle"></span>
+        }
+        <span class="@(showLabel ? "na-rk-label" : "na-rk-sr-only")">@title</span>
+    </text>;
+}

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <Description>Image viewer, always-grouped gallery, and synchronous 2-image comparison (SideBySide, SplitWipe, Overlay/Blink, Diff) with ExactLock and Shift-trim delta modes for NaWebUI.</Description>
+    <RootNamespace>NaWebUI.ImageViewer</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\NaWebUI.Core\NaWebUI.Core.csproj" />
+    <ProjectReference Include="..\NaWebUI.Tooltip\NaWebUI.Tooltip.csproj" />
+  </ItemGroup>
+</Project>

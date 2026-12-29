@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <Description>Dense single-row industrial data table with Shift+drag dual-mode column resizing, fixed CSS Grid action columns, tabular numerals, and pure JS standalone mode for NaWebUI.</Description>
+    <RootNamespace>NaWebUI.Table</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\NaWebUI.Core\NaWebUI.Core.csproj" />
+    <ProjectReference Include="..\NaWebUI.Tooltip\NaWebUI.Tooltip.csproj" />
+  </ItemGroup>
+</Project>

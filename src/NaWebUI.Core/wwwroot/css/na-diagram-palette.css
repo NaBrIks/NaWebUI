@@ -1,0 +1,195 @@
+/* NaWebUI Layer 2b: Extended categorical diagram palette (16 hues × 3 variants = 48 tones).
+   Uses clean, concrete high-chroma hues with light-theme mixing against neutral white/ink
+   (so warm themes like cream/paper never turn blues or indigos muddy grey) and brightened
+   high-contrast hues for dark themes. Optional per-node overrides: --na-guide-hue, --na-guide-mix. */
+
+:root {
+  --na-pal-base: #2563eb;
+  --na-pal-surface: #ffffff;
+  --na-pal-ink-anchor: #111827;
+  --na-tone-solid: var(--na-guide-hue, var(--na-pal-base));
+  --na-tone-ink: color-mix(in srgb, var(--na-tone-solid) var(--na-guide-mix, 86%), var(--na-pal-ink-anchor));
+  --na-tone-bg: color-mix(in srgb, var(--na-tone-solid) 9%, var(--na-pal-surface));
+  --na-tone-border: color-mix(in srgb, var(--na-tone-solid) 68%, var(--na-pal-surface));
+  --na-tone-glow: color-mix(in srgb, var(--na-tone-solid) 32%, transparent);
+}
+
+/* --- 16 CLEAN CATEGORICAL HUES (LIGHT THEMES) --- */
+[data-na-tone="blue"]    { --na-pal-base: #2563eb; }
+[data-na-tone="steel"]   { --na-pal-base: #3b6ea5; }
+[data-na-tone="cyan"]    { --na-pal-base: #0891b2; }
+[data-na-tone="teal"]    { --na-pal-base: #0d9488; }
+[data-na-tone="green"]   { --na-pal-base: #16a34a; }
+[data-na-tone="emerald"] { --na-pal-base: #059669; }
+[data-na-tone="olive"]   { --na-pal-base: #65a30d; }
+[data-na-tone="amber"]   { --na-pal-base: #d97706; }
+[data-na-tone="orange"]  { --na-pal-base: #ea580c; }
+[data-na-tone="coral"]   { --na-pal-base: #e04f3d; }
+[data-na-tone="crimson"] { --na-pal-base: #dc2626; }
+[data-na-tone="rose"]    { --na-pal-base: #e11d48; }
+[data-na-tone="purple"]  { --na-pal-base: #7c3aed; }
+[data-na-tone="violet"]  { --na-pal-base: #9333ea; }
+[data-na-tone="indigo"]  { --na-pal-base: #4f46e5; }
+[data-na-tone="slate"]   { --na-pal-base: #475569; }
+
+/* --- BRIGHTENED HIGH-CONTRAST HUES (DARK THEMES) --- */
+:is([data-na-theme="dark"],
+    [data-na-theme="emerald"],
+    [data-na-theme="cosmos"],
+    [data-na-theme="terminal"],
+    [data-na-theme="blueprint"],
+    [data-na-theme="autumn"]) [data-na-tone="blue"]    { --na-pal-base: #60a5fa; }
+:is([data-na-theme="dark"],
+    [data-na-theme="emerald"],
+    [data-na-theme="cosmos"],
+    [data-na-theme="terminal"],
+    [data-na-theme="blueprint"],
+    [data-na-theme="autumn"]) [data-na-tone="steel"]   { --na-pal-base: #7dd3fc; }
+:is([data-na-theme="dark"],
+    [data-na-theme="emerald"],
+    [data-na-theme="cosmos"],
+    [data-na-theme="terminal"],
+    [data-na-theme="blueprint"],
+    [data-na-theme="autumn"]) [data-na-tone="cyan"]    { --na-pal-base: #22d3ee; }
+:is([data-na-theme="dark"],
+    [data-na-theme="emerald"],
+    [data-na-theme="cosmos"],
+    [data-na-theme="terminal"],
+    [data-na-theme="blueprint"],
+    [data-na-theme="autumn"]) [data-na-tone="teal"]    { --na-pal-base: #2dd4bf; }
+:is([data-na-theme="dark"],
+    [data-na-theme="emerald"],
+    [data-na-theme="cosmos"],
+    [data-na-theme="terminal"],
+    [data-na-theme="blueprint"],
+    [data-na-theme="autumn"]) [data-na-tone="green"]   { --na-pal-base: #4ade80; }
+:is([data-na-theme="dark"],
+    [data-na-theme="emerald"],
+    [data-na-theme="cosmos"],
+    [data-na-theme="terminal"],
+    [data-na-theme="blueprint"],
+    [data-na-theme="autumn"]) [data-na-tone="emerald"] { --na-pal-base: #34d399; }
+:is([data-na-theme="dark"],
+    [data-na-theme="emerald"],
+    [data-na-theme="cosmos"],
+    [data-na-theme="terminal"],
+    [data-na-theme="blueprint"],
+    [data-na-theme="autumn"]) [data-na-tone="olive"]   { --na-pal-base: #a3e635; }
+:is([data-na-theme="dark"],
+    [data-na-theme="emerald"],
+    [data-na-theme="cosmos"],
+    [data-na-theme="terminal"],
+    [data-na-theme="blueprint"],
+    [data-na-theme="autumn"]) [data-na-tone="amber"]   { --na-pal-base: #fbbf24; }
+:is([data-na-theme="dark"],
+    [data-na-theme="emerald"],
+    [data-na-theme="cosmos"],
+    [data-na-theme="terminal"],
+    [data-na-theme="blueprint"],
+    [data-na-theme="autumn"]) [data-na-tone="orange"]  { --na-pal-base: #fb923c; }
+:is([data-na-theme="dark"],
+    [data-na-theme="emerald"],
+    [data-na-theme="cosmos"],
+    [data-na-theme="terminal"],
+    [data-na-theme="blueprint"],
+    [data-na-theme="autumn"]) [data-na-tone="coral"]   { --na-pal-base: #f87171; }
+:is([data-na-theme="dark"],
+    [data-na-theme="emerald"],
+    [data-na-theme="cosmos"],
+    [data-na-theme="terminal"],
+    [data-na-theme="blueprint"],
+    [data-na-theme="autumn"]) [data-na-tone="crimson"] { --na-pal-base: #fb7185; }
+:is([data-na-theme="dark"],
+    [data-na-theme="emerald"],
+    [data-na-theme="cosmos"],
+    [data-na-theme="terminal"],
+    [data-na-theme="blueprint"],
+    [data-na-theme="autumn"]) [data-na-tone="rose"]    { --na-pal-base: #f472b6; }
+:is([data-na-theme="dark"],
+    [data-na-theme="emerald"],
+    [data-na-theme="cosmos"],
+    [data-na-theme="terminal"],
+    [data-na-theme="blueprint"],
+    [data-na-theme="autumn"]) [data-na-tone="purple"]  { --na-pal-base: #a78bfa; }
+:is([data-na-theme="dark"],
+    [data-na-theme="emerald"],
+    [data-na-theme="cosmos"],
+    [data-na-theme="terminal"],
+    [data-na-theme="blueprint"],
+    [data-na-theme="autumn"]) [data-na-tone="violet"]  { --na-pal-base: #c084fc; }
+:is([data-na-theme="dark"],
+    [data-na-theme="emerald"],
+    [data-na-theme="cosmos"],
+    [data-na-theme="terminal"],
+    [data-na-theme="blueprint"],
+    [data-na-theme="autumn"]) [data-na-tone="indigo"]  { --na-pal-base: #818cf8; }
+:is([data-na-theme="dark"],
+    [data-na-theme="emerald"],
+    [data-na-theme="cosmos"],
+    [data-na-theme="terminal"],
+    [data-na-theme="blueprint"],
+    [data-na-theme="autumn"]) [data-na-tone="slate"]   { --na-pal-base: #94a3b8; }
+
+/* --- DERIVED 5-TOKEN SET: LIGHT THEMES (CLEAN NEUTRAL MIX, NO MUDDY BEIGE) --- */
+[data-na-tone] {
+  --na-pal-surface: #ffffff;
+  --na-pal-ink-anchor: #111827;
+  --na-tone-solid: var(--na-guide-hue, var(--na-pal-base));
+  --na-tone-ink: color-mix(in srgb, var(--na-tone-solid) var(--na-guide-mix, 86%), var(--na-pal-ink-anchor));
+  --na-tone-bg: color-mix(in srgb, var(--na-tone-solid) 9%, var(--na-pal-surface));
+  --na-tone-border: color-mix(in srgb, var(--na-tone-solid) 68%, var(--na-pal-surface));
+  --na-tone-glow: color-mix(in srgb, var(--na-tone-solid) 32%, transparent);
+}
+
+[data-na-tone][data-na-tone-variant="soft"] {
+  --na-tone-ink: color-mix(in srgb, var(--na-tone-solid) var(--na-guide-mix, 72%), var(--na-pal-ink-anchor));
+  --na-tone-bg: color-mix(in srgb, var(--na-tone-solid) 5%, var(--na-pal-surface));
+  --na-tone-border: color-mix(in srgb, var(--na-tone-solid) 44%, var(--na-pal-surface));
+  --na-tone-glow: color-mix(in srgb, var(--na-tone-solid) 20%, transparent);
+}
+
+[data-na-tone][data-na-tone-variant="vivid"] {
+  --na-tone-ink: color-mix(in srgb, var(--na-tone-solid) var(--na-guide-mix, 94%), var(--na-pal-ink-anchor));
+  --na-tone-bg: color-mix(in srgb, var(--na-tone-solid) 15%, var(--na-pal-surface));
+  --na-tone-border: color-mix(in srgb, var(--na-tone-solid) 88%, var(--na-pal-surface));
+  --na-tone-glow: color-mix(in srgb, var(--na-tone-solid) 46%, transparent);
+}
+
+/* --- DERIVED 5-TOKEN SET: DARK THEMES --- */
+:is([data-na-theme="dark"],
+    [data-na-theme="emerald"],
+    [data-na-theme="cosmos"],
+    [data-na-theme="terminal"],
+    [data-na-theme="blueprint"],
+    [data-na-theme="autumn"]) [data-na-tone] {
+  --na-pal-surface: var(--na-bg-surface);
+  --na-pal-ink-anchor: #ffffff;
+  --na-tone-ink: color-mix(in srgb, var(--na-tone-solid) var(--na-guide-mix, 64%), var(--na-pal-ink-anchor));
+  --na-tone-bg: color-mix(in srgb, var(--na-tone-solid) 16%, var(--na-pal-surface));
+  --na-tone-border: color-mix(in srgb, var(--na-tone-solid) 72%, var(--na-pal-surface));
+  --na-tone-glow: color-mix(in srgb, var(--na-tone-solid) 42%, transparent);
+}
+
+:is([data-na-theme="dark"],
+    [data-na-theme="emerald"],
+    [data-na-theme="cosmos"],
+    [data-na-theme="terminal"],
+    [data-na-theme="blueprint"],
+    [data-na-theme="autumn"]) [data-na-tone][data-na-tone-variant="soft"] {
+  --na-tone-ink: color-mix(in srgb, var(--na-tone-solid) var(--na-guide-mix, 50%), var(--na-pal-ink-anchor));
+  --na-tone-bg: color-mix(in srgb, var(--na-tone-solid) 10%, var(--na-pal-surface));
+  --na-tone-border: color-mix(in srgb, var(--na-tone-solid) 46%, var(--na-pal-surface));
+  --na-tone-glow: color-mix(in srgb, var(--na-tone-solid) 26%, transparent);
+}
+
+:is([data-na-theme="dark"],
+    [data-na-theme="emerald"],
+    [data-na-theme="cosmos"],
+    [data-na-theme="terminal"],
+    [data-na-theme="blueprint"],
+    [data-na-theme="autumn"]) [data-na-tone][data-na-tone-variant="vivid"] {
+  --na-tone-ink: color-mix(in srgb, var(--na-tone-solid) var(--na-guide-mix, 76%), var(--na-pal-ink-anchor));
+  --na-tone-bg: color-mix(in srgb, var(--na-tone-solid) 24%, var(--na-pal-surface));
+  --na-tone-border: color-mix(in srgb, var(--na-tone-solid) 90%, var(--na-pal-surface));
+  --na-tone-glow: color-mix(in srgb, var(--na-tone-solid) 56%, transparent);
+}

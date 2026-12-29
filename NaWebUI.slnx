@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/NaWebUI.Core/NaWebUI.Core.csproj" />
+    <Project Path="src/NaWebUI.Tooltip/NaWebUI.Tooltip.csproj" />
+    <Project Path="src/NaWebUI.Shell/NaWebUI.Shell.csproj" />
+    <Project Path="src/NaWebUI.Ribbon/NaWebUI.Ribbon.csproj" />
+    <Project Path="src/NaWebUI.Table/NaWebUI.Table.csproj" />
+    <Project Path="src/NaWebUI.ImageViewer/NaWebUI.ImageViewer.csproj" />
+    <Project Path="src/NaWebUI.Timeline/NaWebUI.Timeline.csproj" />
+    <Project Path="src/NaWebUI.Graph/NaWebUI.Graph.csproj" />
+    <Project Path="src/NaWebUI.Guide/NaWebUI.Guide.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/NaWebUI.Gallery/NaWebUI.Gallery.csproj" />
+    <Project Path="samples/NaWebUI.ControllerDemo/NaWebUI.ControllerDemo.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/NaWebUI.Tests/NaWebUI.Tests.csproj" />
+    <Project Path="tests/NaWebUI.BrowserTests/NaWebUI.BrowserTests.csproj" />
+  </Folder>
+</Solution>

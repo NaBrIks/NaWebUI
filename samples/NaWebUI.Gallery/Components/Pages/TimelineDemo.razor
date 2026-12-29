@@ -1,0 +1,150 @@
+@page "/timeline"
+@implements IDisposable
+@inject NaUiText Text
+
+<PageTitle>NaWebUI Gallery — @Text.Resolve("gallery.timeline.pageTitle", "NaTimeline")</PageTitle>
+
+<div class="gallery-page-fill">
+    <div class="gallery-page-head">
+        <h1>
+            <i class="ti ti-timeline-event" aria-hidden="true"></i>
+            <span>@Text.Resolve("gallery.timeline.heading", "NaTimeline + Frame Sync")</span>
+        </h1>
+        <span class="gallery-mini-note na-tabular">
+            @Text.Resolve("gallery.timeline.subtitle", "Sub-lane packing, links, annotations, ruler scrubbing")
+        </span>
+        <span class="na-spacer"></span>
+        @if (_activeSample is not null)
+        {
+            <span class="na-mono gallery-mini-note">
+                @_activeSample.Id · @FormatDelta(_deltaSec)
+            </span>
+        }
+        <NaHelpButton Help="NaWebUI.Timeline.NaTimelineHelp.Default" />
+    </div>
+
+    <div class="gallery-timeline-grid">
+        <section class="na-panel gallery-card">
+            <div class="na-panel-head">
+                <i class="ti ti-clock" aria-hidden="true"></i>
+                <span>@Text.Resolve("gallery.timeline.eventsTitle", "Analytics events (UTC)")</span>
+                <span class="na-spacer"></span>
+                @if (!string.IsNullOrEmpty(_selectedEventLabel))
+                {
+                    <span class="gallery-mini-note na-status-info">@_selectedEventLabel</span>
+                }
+            </div>
+            <div class="gallery-card-body" style="padding:0; flex:1 1 auto;">
+                <NaTimeline Title="@Text.Resolve("gallery.timeline.timelineTitle", "Detection & processing timeline")"
+                            Lanes="@_data.Lanes"
+                            Events="@_data.Events"
+                            Links="@_data.Links"
+                            Annotations="@_data.Annotations"
+                            HeightPx="420"
+                            NavigatorHeightPx="62"
+                            SnapMaxDeltaMs="5000"
+                            Locale="@Text.Language"
+                            OnInspect="OnInspect"
+                            OnEventSelect="OnEventSelected" />
+            </div>
+        </section>
+
+        <section class="na-panel gallery-timeline-frame-box">
+            <div class="na-panel-head">
+                <i class="ti ti-photo" aria-hidden="true"></i>
+                <span>@Text.Resolve("gallery.timeline.linkedFrame", "Linked frame")</span>
+                <span class="na-spacer"></span>
+                <span class="na-mono gallery-mini-note">@FormatDelta(_deltaSec)</span>
+            </div>
+            <div class="gallery-timeline-frame-view">
+                @if (_activeSample is not null)
+                {
+                    <NaImageViewer Items="@_singleFrameList"
+                                   SelectedAId="@_activeSample.Id"
+                                   CompareMode="NaImageCompareMode.Single"
+                                   ShowStrip="false"
+                                   GroupByLocked="true"
+                                   Language="@Text.Language"
+                                   AriaLabel="Timeline linked frame preview" />
+                }
+            </div>
+            @if (_activeSample is not null)
+            {
+                <div class="gallery-page-head" style="border-width:1px 0 0 0; border-radius:0;">
+                    <span class="na-mono">@_activeSample.LabelRu</span>
+                    <span class="na-spacer"></span>
+                    <span class="gallery-mini-note na-mono">@DateTimeOffset.FromUnixTimeMilliseconds((long)_activeSample.TimestampMs).ToString("HH:mm:ss") UTC</span>
+                </div>
+            }
+        </section>
+    </div>
+</div>
+
+@code {
+    private (IReadOnlyList<NaTimelineLane> Lanes, IReadOnlyList<NaTimelineEvent> Events, IReadOnlyList<NaTimelineLink> Links, IReadOnlyList<NaTimelineAnnotation> Annotations) _data;
+    private IReadOnlyList<TimelineFrameSample> _frames = [];
+    private IReadOnlyList<NaImageItem> _singleFrameList = [];
+    private TimelineFrameSample? _activeSample;
+    private double _deltaSec;
+    private string? _selectedEventLabel;
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        _data = DemoDataFactory.CreateTimelineData(mini: false);
+        _frames = DemoDataFactory.CreateTimelineFrames();
+        _activeSample = _frames[0];
+        _singleFrameList = [_activeSample.Item];
+        Text.Changed += OnTextChanged;
+    }
+
+    private void OnInspect(NaTimelineInspectEventArgs args)
+    {
+        if (_frames.Count == 0)
+        {
+            return;
+        }
+
+        var nearest = _frames[0];
+        var bestAbs = Math.Abs(nearest.TimestampMs - args.TimestampMs);
+        foreach (var candidate in _frames)
+        {
+            var abs = Math.Abs(candidate.TimestampMs - args.TimestampMs);
+            if (abs < bestAbs)
+            {
+                bestAbs = abs;
+                nearest = candidate;
+            }
+        }
+
+        _deltaSec = (nearest.TimestampMs - args.TimestampMs) / 1000.0;
+        if (!string.Equals(_activeSample?.Id, nearest.Id, StringComparison.Ordinal))
+        {
+            _activeSample = nearest;
+            _singleFrameList = [nearest.Item];
+        }
+    }
+
+    private void OnEventSelected(string eventId)
+    {
+        var ev = _data.Events.FirstOrDefault(e => e.Id == eventId);
+        if (ev is null)
+        {
+            return;
+        }
+
+        _selectedEventLabel = string.IsNullOrEmpty(ev.Detail) ? ev.Label : $"{ev.Label} ({ev.Detail})";
+        OnInspect(new NaTimelineInspectEventArgs(ev.StartMs, ev.Id, 0));
+    }
+
+    private static string FormatDelta(double seconds) =>
+        seconds >= 0 ? $"Δ +{seconds:0.0} s" : $"Δ {seconds:0.0} s";
+
+    private void OnTextChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Text.Changed -= OnTextChanged;
+    }
+}

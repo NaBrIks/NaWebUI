@@ -1,0 +1,51 @@
+@namespace NaWebUI.Shell.Components
+
+<NavLink class="na-nav-link"
+         href="@Item.Href"
+         Match="@(Item.Exact ? NavLinkMatch.All : NavLinkMatch.Prefix)"
+         data-tooltip="@TooltipText"
+         aria-label="@Item.Label">
+    <i class="@IconClass" aria-hidden="true"></i>
+    <span class="na-nav-label">@Item.Label</span>
+</NavLink>
+@if (Item.Children is { Count: > 0 })
+{
+    <div class="na-nav-children">
+        @foreach (var child in Item.Children)
+        {
+            <NaNavBranch @key="child.Href" Item="@child" Collapsed="@Collapsed" />
+        }
+    </div>
+}
+
+@code {
+    /// <summary>Navigation item rendered by this branch.</summary>
+    [Parameter, EditorRequired] public NaNavItem Item { get; set; } = default!;
+
+    /// <summary>Indicates whether the parent sidebar is currently collapsed.</summary>
+    [Parameter] public bool Collapsed { get; set; }
+
+    /// <summary>Active UI language cascaded from <see cref="NaAppShell"/>.</summary>
+    [CascadingParameter(Name = "Language")] public string? Language { get; set; }
+
+    private string TooltipText => !string.IsNullOrWhiteSpace(Item.Hint) ? Item.Hint : Item.Label;
+
+    private string IconClass
+    {
+        get
+        {
+            var icon = Item.Icon?.Trim() ?? string.Empty;
+            if (icon.StartsWith("ti ", StringComparison.Ordinal))
+            {
+                return icon;
+            }
+
+            if (icon.StartsWith("ti-", StringComparison.Ordinal))
+            {
+                return $"ti {icon}";
+            }
+
+            return $"ti ti-{icon}";
+        }
+    }
+}

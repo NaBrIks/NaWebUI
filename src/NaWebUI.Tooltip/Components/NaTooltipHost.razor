@@ -1,0 +1,41 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@code {
+    /// <summary>Minimum pixel clearance between tooltip and anchor/pointer (always clamped &gt;= 32).</summary>
+    [Parameter] public int GapPx { get; set; } = 32;
+
+    /// <summary>Hover delay in milliseconds before displaying the tooltip.</summary>
+    [Parameter] public int HoverDelayMs { get; set; } = 180;
+
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _controller;
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/NaWebUI.Tooltip/js/na-tooltip.mjs");
+            _controller = await _module.InvokeAsync<IJSObjectReference>(
+                "initTooltips",
+                new { gap = Math.Max(32, GapPx), hoverDelayMs = Math.Max(0, HoverDelayMs) });
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or ObjectDisposedException or TaskCanceledException or OperationCanceledException)
+        {
+            NaJsInterop.HandleDisconnect(ex, null, nameof(NaTooltipHost));
+        }
+    }
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        await NaJsInterop.DisposeSafeAsync(_controller);
+        await NaJsInterop.DisposeSafeAsync(_module);
+    }
+}

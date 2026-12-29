@@ -1,0 +1,7 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div @ref="_container"
+     class="na-gv-host @CssClass"
+     style="@($"height:{HeightPx}px")"
+     aria-label="@(string.IsNullOrWhiteSpace(Title) ? "Graph" : Title)"></div>

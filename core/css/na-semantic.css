@@ -1,0 +1,88 @@
+/* NaWebUI Layer 2: Semantic token contract (default cream fallback) */
+:root {
+  color-scheme: light;
+
+  --na-bg-canvas: #fdfbf7;
+  --na-bg-surface: #f5f2eb;
+  --na-bg-surface-alt: #efeadd;
+  --na-bg-row-hover: rgba(225, 143, 47, 0.22);
+  --na-bg-row-selected: rgba(225, 143, 47, 0.30);
+
+  --na-fg: #4a3b2c;
+  --na-fg-muted: #7c6b5b;
+  --na-fg-subtle: #a69886;
+
+  --na-border: #ddd2b9;
+  --na-border-light: #e8e2d2;
+  --na-border-subtle: #f0ebe0;
+
+  --na-accent: #e18f2f;
+  --na-accent-solid: #d9821f;
+  --na-accent-hover: #c06e14;
+  --na-accent-on-solid: #ffffff;
+  --na-accent-bg-subtle: #fff2dc;
+  --na-accent-border-subtle: #f2cf94;
+
+  --na-topbar-bg: #eae5d8;
+  --na-topbar-fg: #4a3b2c;
+  --na-topbar-border: #ddd2b9;
+
+  --na-sidebar-bg: #f5f2eb;
+  --na-sidebar-fg: #5c4a37;
+  --na-sidebar-hover: #eae5d8;
+  --na-sidebar-active: #c06e14;
+  --na-sidebar-active-bg: #fff2dc;
+  --na-sidebar-border: #ddd2b9;
+
+  --na-input-bg: #ffffff;
+  --na-input-border: #d8d2c2;
+  --na-input-fg: #4a3b2c;
+
+  --na-code-bg: #efeadd;
+  --na-code-border: #ddd2b9;
+  --na-code-fg: #8c4b07;
+
+  /* 5-token semantic status sets: fg / bg-subtle / border-subtle / solid / on-solid */
+  --na-info-fg: #1d4ed8;
+  --na-info-bg-subtle: #eff6ff;
+  --na-info-border-subtle: #bfdbfe;
+  --na-info-solid: #2563eb;
+  --na-info-on-solid: #ffffff;
+
+  --na-success-fg: #1f7a44;
+  --na-success-bg-subtle: #eaf6ee;
+  --na-success-border-subtle: #b8e1c5;
+  --na-success-solid: #2e9e5b;
+  --na-success-on-solid: #ffffff;
+
+  --na-warning-fg: #9a5b08;
+  --na-warning-bg-subtle: #fdf4e7;
+  --na-warning-border-subtle: #f0d09f;
+  --na-warning-solid: #c8841f;
+  --na-warning-on-solid: #ffffff;
+
+  --na-danger-fg: #a93226;
+  --na-danger-bg-subtle: #fae9e8;
+  --na-danger-border-subtle: #ebc1be;
+  --na-danger-solid: #c0392b;
+  --na-danger-on-solid: #ffffff;
+
+  --na-neutral-fg: #5c4a37;
+  --na-neutral-bg-subtle: #efeadd;
+  --na-neutral-border-subtle: #ddd2b9;
+  --na-neutral-solid: #7c6b5b;
+  --na-neutral-on-solid: #ffffff;
+
+  --na-active-font: var(--na-font-sans);
+  --na-active-title-font: var(--na-font-sans);
+  --na-panel-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+  --na-backdrop: rgba(15, 18, 22, 0.52);
+
+  /* Compatibility aliases for compact components */
+  --na-primary: var(--na-accent-solid);
+  --na-info: var(--na-info-solid);
+  --na-success: var(--na-success-solid);
+  --na-warning: var(--na-warning-solid);
+  --na-danger: var(--na-danger-solid);
+  --na-neutral: var(--na-neutral-solid);
+}

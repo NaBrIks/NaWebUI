@@ -1,0 +1,38 @@
+@implements IAsyncDisposable
+
+<dialog class="na-dialog na-iv-dialog"
+        @ref="_dialogRef"
+        @oncancel="HandleDialogCancelAsync"
+        aria-label="@AriaLabel">
+    @if (_isOpen)
+    {
+        <NaImageViewer Items="Items"
+                       Groups="Groups"
+                       GroupDefinitions="GroupDefinitions"
+                       ActiveGroupBy="@ActiveGroupBy"
+                       ActiveGroupByChanged="ActiveGroupByChanged"
+                       GroupByLocked="GroupByLocked"
+                       SelectedAId="@SelectedAId"
+                       SelectedAIdChanged="SelectedAIdChanged"
+                       SelectedBId="@SelectedBId"
+                       SelectedBIdChanged="SelectedBIdChanged"
+                       CompareMode="CompareMode"
+                       CompareModeChanged="CompareModeChanged"
+                       SyncMode="SyncMode"
+                       SyncModeChanged="SyncModeChanged"
+                       WipePercent="WipePercent"
+                       WipeOrientation="@WipeOrientation"
+                       OverlayOpacity="OverlayOpacity"
+                       ShowStrip="ShowStrip"
+                       ViewMode="@ViewMode"
+                       ThumbSize="ThumbSize"
+                       AlphaPreview="AlphaPreview"
+                       Pixelated="Pixelated"
+                       ShowCloseButton="true"
+                       OnCloseRequested="CloseAsync"
+                       OnTrimBChanged="OnTrimBChanged"
+                       Language="@Language"
+                       Texts="Texts"
+                       AriaLabel="@AriaLabel" />
+    }
+</dialog>

@@ -1,0 +1,282 @@
+@page "/"
+@implements IDisposable
+@inject NaAppearanceState Appearance
+@inject NaUiText Text
+@inject NaNotificationLog Log
+@inject NaConfirmService ConfirmService
+@inject IJSRuntime JS
+
+<PageTitle>NaWebUI Gallery — @Text.Resolve("gallery.nav.home", "Overview & Themes")</PageTitle>
+
+<div class="gallery-page-head">
+    <h1>
+        <i class="ti ti-layout-dashboard" aria-hidden="true"></i>
+        <span>@Text.Resolve("gallery.nav.home", "Overview & Themes")</span>
+    </h1>
+    <span class="gallery-mini-note">
+        @Text.Resolve("gallery.home.subtitle", "14 themes · 3 densities · 3 panel schemes · 8 RCL packages · zero shift")
+    </span>
+    <span class="na-spacer"></span>
+    <div class="gallery-zero-shift-bar">
+        <button type="button"
+                class="na-btn"
+                data-tooltip="@Text.Resolve("gallery.home.simErrorTip", "Logs an error into the fixed footer slot with no toast and 0px shift")"
+                @onclick="SimulateError">
+            <i class="ti ti-alert-circle na-status-danger" aria-hidden="true"></i>
+            <span>@Text.Resolve("gallery.home.simError", "Simulate API error")</span>
+        </button>
+        <button type="button"
+                class="na-btn"
+                data-tooltip="@Text.Resolve("gallery.home.simSuccessTip", "Logs a success event with no popup banner")"
+                @onclick="SimulateSuccess">
+            <i class="ti ti-circle-check na-status-success" aria-hidden="true"></i>
+            <span>@Text.Resolve("gallery.home.simSuccess", "Simulate success")</span>
+        </button>
+        <button type="button"
+                class="na-btn na-btn-primary"
+                data-tooltip="@Text.Resolve("gallery.home.openConfirmTip", "Opens modal <dialog> with affected items table")"
+                @onclick="OpenConfirmDemoAsync">
+            <i class="ti ti-help-circle" aria-hidden="true"></i>
+            <span>@Text.Resolve("gallery.home.openConfirm", "Modal confirm (<dialog>)")</span>
+        </button>
+    </div>
+</div>
+
+<div class="gallery-overview-grid">
+    <section class="na-panel gallery-card">
+        <div class="na-panel-head">
+            <i class="ti ti-table" aria-hidden="true"></i>
+            <span>@Text.Resolve("gallery.home.miniTableTitle", "Compact status table")</span>
+            <span class="na-spacer"></span>
+            <a class="na-icon-btn" href="/table" data-tooltip="@Text.Resolve("gallery.home.openTableTip", "Open full NaDataTable (32 rows)")" aria-label="@Text.Resolve("gallery.home.openTableLabel", "Open table")">
+                <i class="ti ti-external-link" aria-hidden="true"></i>
+            </a>
+        </div>
+        <div class="gallery-card-body" style="padding:0;">
+            <NaDataTable TItem="CameraStreamRecord"
+                         Items="@_miniRows"
+                         ShowFilters="false"
+                         RowKey="r => r.Id">
+                <NaDataTableColumn TItem="CameraStreamRecord" Key="name" Title="@Text.Resolve("gallery.home.colStream", "Stream")" Value="r => r.Name" Stretch="true" />
+                <NaDataTableColumn TItem="CameraStreamRecord" Key="codec" Title="@Text.Resolve("gallery.home.colCodec", "Codec")" Kind="NaColumnKind.Codec" Width="64px" Value="r => r.Codec" />
+                <NaDataTableColumn TItem="CameraStreamRecord" Key="fps" Title="FPS" Kind="NaColumnKind.Number" Width="56px" Value="r => r.Fps" />
+                <NaDataTableColumn TItem="CameraStreamRecord" Key="res" Title="@Text.Resolve("gallery.home.colResolution", "Resolution")" Kind="NaColumnKind.Resolution" Width="116px" Value='r => r.Width.HasValue ? $"{r.Width}x{r.Height}" : null'>
+                    <Template Context="row">
+                        <NaResolutionCell Width="row.Width" Height="row.Height" />
+                    </Template>
+                </NaDataTableColumn>
+                <NaDataTableColumn TItem="CameraStreamRecord" Key="status" Title="@Text.Resolve("gallery.home.colStatus", "Status")" Kind="NaColumnKind.Select" Width="106px" Value="r => r.Status">
+                    <Template Context="row">
+                        <span class="@StatusClass(row.Status)">@row.Status</span>
+                    </Template>
+                </NaDataTableColumn>
+            </NaDataTable>
+        </div>
+    </section>
+
+    <section class="na-panel gallery-card">
+        <div class="na-panel-head">
+            <i class="ti ti-topology-star-3" aria-hidden="true"></i>
+            <span>@Text.Resolve("gallery.home.miniGraphTitle", "Mini pipeline graph")</span>
+            <span class="na-spacer"></span>
+            <a class="na-icon-btn" href="/graph" data-tooltip="@Text.Resolve("gallery.home.openGraphTip", "Open full NaGraph")" aria-label="@Text.Resolve("gallery.home.openGraphLabel", "Open graph")">
+                <i class="ti ti-external-link" aria-hidden="true"></i>
+            </a>
+        </div>
+        <div class="gallery-card-body" style="padding:0;">
+            <NaGraph Title="Overview Mini Graph"
+                     Nodes="@_miniGraph.Nodes"
+                     Edges="@_miniGraph.Edges"
+                     Regions="@_miniGraph.Regions"
+                     Layout="NaGraphLayoutKind.Layered"
+                     HeightPx="220"
+                     ShowToolbar="false" />
+        </div>
+    </section>
+
+    <section class="na-panel gallery-card gallery-overview-wide">
+        <div class="na-panel-head">
+            <i class="ti ti-timeline-event" aria-hidden="true"></i>
+            <span>@Text.Resolve("gallery.home.miniTimelineTitle", "Mini event timeline")</span>
+            <span class="na-spacer"></span>
+            <a class="na-icon-btn" href="/timeline" data-tooltip="@Text.Resolve("gallery.home.openTimelineTip", "Open timeline with linked frame viewer")" aria-label="@Text.Resolve("gallery.home.openTimelineLabel", "Open timeline")">
+                <i class="ti ti-external-link" aria-hidden="true"></i>
+            </a>
+        </div>
+        <div class="gallery-card-body" style="padding:0;">
+            <NaTimeline Title="Overview Mini Timeline"
+                        Lanes="@_miniTimeline.Lanes"
+                        Events="@_miniTimeline.Events"
+                        Links="@_miniTimeline.Links"
+                        Annotations="@_miniTimeline.Annotations"
+                        HeightPx="185"
+                        ShowToolbar="false"
+                        ShowNavigator="false"
+                        Locale="@Text.Language" />
+        </div>
+    </section>
+
+    <section class="na-panel gallery-card">
+        <div class="na-panel-head">
+            <i class="ti ti-palette" aria-hidden="true"></i>
+            <span>@Text.Resolve("gallery.home.themesTitle", "All 14 themes (live switch)")</span>
+            <span class="na-spacer"></span>
+            <span class="na-mono gallery-mini-note">@Appearance.Theme</span>
+        </div>
+        <div class="gallery-card-body">
+            <div class="gallery-swatch-grid">
+                @foreach (var theme in NaThemeCatalog.All)
+                {
+                    var active = string.Equals(Appearance.Theme, theme.Id, StringComparison.OrdinalIgnoreCase);
+                    var themeName = Text.Resolve($"gallery.theme.{theme.Id}", theme.NameEn);
+                    <button type="button"
+                            class="gallery-swatch"
+                            aria-pressed="@(active ? "true" : "false")"
+                            data-tooltip="@($"{themeName} ({theme.Family})")"
+                            @onclick="() => Appearance.SetThemeAsync(theme.Id, JS)">
+                        <div class="gallery-swatch-bars" data-na-theme="@theme.Id" aria-hidden="true">
+                            <span style="background:var(--na-bg-canvas);"></span>
+                            <span style="background:var(--na-bg-surface-alt);"></span>
+                            <span style="background:var(--na-accent-solid);"></span>
+                            <span style="background:var(--na-info-solid);"></span>
+                        </div>
+                        <div class="gallery-swatch-name">
+                            <span>@themeName</span>
+                            @if (active)
+                            {
+                                <i class="ti ti-check na-status-info" aria-hidden="true"></i>
+                            }
+                        </div>
+                    </button>
+                }
+            </div>
+        </div>
+    </section>
+
+    <section class="na-panel gallery-card">
+        <div class="na-panel-head">
+            <i class="ti ti-color-swatch" aria-hidden="true"></i>
+            <span>@Text.Resolve("gallery.home.paletteTitle", "5-token semantic status palette")</span>
+        </div>
+        <div class="gallery-card-body" style="padding:0;">
+            <table class="gallery-palette-table">
+                <thead>
+                    <tr>
+                        <th>@Text.Resolve("gallery.home.colStatus", "Status")</th>
+                        <th>fg</th>
+                        <th>bg-subtle</th>
+                        <th>border-subtle</th>
+                        <th>solid / on-solid</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var token in StatusTokens)
+                    {
+                        <tr>
+                            <td><span class="na-mono">@token.Key</span></td>
+                            <td>
+                                <span style="@($"color:var(--na-{token.Key}-fg);font-weight:600;")">@Text.Resolve($"gallery.status.{token.Key}", token.Fallback)</span>
+                            </td>
+                            <td>
+                                <span class="gallery-token-chip" style="@($"background:var(--na-{token.Key}-bg-subtle);color:var(--na-{token.Key}-fg);")">
+                                    @Text.Resolve("gallery.home.chipSubtle", "Subtle")
+                                </span>
+                            </td>
+                            <td>
+                                <span class="gallery-token-chip" style="@($"border-color:var(--na-{token.Key}-border-subtle);color:var(--na-{token.Key}-fg);")">
+                                    @Text.Resolve("gallery.home.chipBorder", "Border")
+                                </span>
+                            </td>
+                            <td>
+                                <span class="gallery-token-chip" style="@($"background:var(--na-{token.Key}-solid);color:var(--na-{token.Key}-on-solid);")">
+                                    @Text.Resolve("gallery.home.chipSolid", "Solid")
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+@code {
+    private static readonly (string Key, string Fallback)[] StatusTokens =
+    [
+        ("info", "Info"),
+        ("success", "Success"),
+        ("warning", "Warning"),
+        ("danger", "Danger"),
+        ("neutral", "Neutral")
+    ];
+
+    private IReadOnlyList<CameraStreamRecord> _miniRows = [];
+    private (IReadOnlyList<NaTimelineLane> Lanes, IReadOnlyList<NaTimelineEvent> Events, IReadOnlyList<NaTimelineLink> Links, IReadOnlyList<NaTimelineAnnotation> Annotations) _miniTimeline;
+    private (IReadOnlyList<NaGraphNode> Nodes, IReadOnlyList<NaGraphEdge> Edges, IReadOnlyList<NaGraphRegion> Regions) _miniGraph;
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        _miniRows = DemoDataFactory.CreateStreams().Take(6).ToArray();
+        _miniTimeline = DemoDataFactory.CreateTimelineData(mini: true);
+        _miniGraph = DemoDataFactory.CreateGraphData(mini: true);
+        Appearance.Changed += OnChanged;
+        Text.Changed += OnChanged;
+    }
+
+    private void SimulateError()
+    {
+        Log.Add(
+            NaSeverity.Danger,
+            Text.Resolve("gallery.demo.errorLogTitle", "Simulated API error"),
+            "POST /api/streams/sync -> HTTP 503 Service Unavailable (0px shift)");
+    }
+
+    private void SimulateSuccess()
+    {
+        Log.Add(
+            NaSeverity.Success,
+            Text.Resolve("gallery.home.syncDone", "Sync completed"),
+            Text.Resolve("gallery.home.syncDoneDetail", "Updated 32 rows with zero toast banners"));
+    }
+
+    private async Task OpenConfirmDemoAsync()
+    {
+        var accepted = await ConfirmService.ConfirmAsync(new NaConfirmRequest(
+            Text.Resolve("gallery.home.restartTitle", "Confirm pipeline restart"),
+            Text.Resolve("gallery.home.restartBody", "The following streams will briefly pause. The page layout remains stationary."),
+            Text.Resolve("gallery.home.restartBtn", "Restart"),
+            Text.Resolve("gallery.common.cancel", "Cancel"),
+            IsDestructive: true,
+            Items:
+            [
+                new("CAM-01", "H.265 · 3840x2160 · 60 FPS"),
+                new("CAM-06", "AV1 · 2560x1440 · 30 FPS"),
+                new("CAM-12", "H.264 · 1920x1080 · 25 FPS"),
+                new("CAM-28", "H.265 · 1280x720 · 30 FPS")
+            ]));
+
+        Log.Add(
+            accepted ? NaSeverity.Warning : NaSeverity.Info,
+            accepted
+                ? Text.Resolve("gallery.home.restartAccepted", "Restart confirmed by operator")
+                : Text.Resolve("gallery.home.restartCancelled", "Restart cancelled"));
+    }
+
+    private static string StatusClass(string status) => status switch
+    {
+        "Активен" => "gallery-badge-active",
+        "Предупреждение" => "gallery-badge-warn",
+        "Ошибка" => "gallery-badge-danger",
+        _ => "gallery-badge-info"
+    };
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Appearance.Changed -= OnChanged;
+        Text.Changed -= OnChanged;
+    }
+}

@@ -1,0 +1,321 @@
+@namespace NaWebUI.Table
+@typeparam TItem
+@implements IAsyncDisposable
+
+<CascadingValue Value="this" IsFixed="true">@ChildContent</CascadingValue>
+
+@{
+    var text = EffectiveText;
+    var allColumns = GetOrderedColumns();
+    var visibleColumns = allColumns.Where(IsColumnVisible).ToList();
+    var sourceRows = GetSourceRows();
+    var showFilterRow = ShowFilters && visibleColumns.Any(static c => c.Filterable && c.Kind != NaColumnKind.None);
+    var hasActiveFilters = HasActiveFilters();
+    var clearButtonColumn = showFilterRow
+        ? visibleColumns.FirstOrDefault(static c => c.IsActions) ?? visibleColumns.FirstOrDefault(static c => c.Kind == NaColumnKind.None)
+        : null;
+    var createButtonColumn = visibleColumns.FirstOrDefault(static c => c.IsActions);
+    var processedRows = visibleColumns.Count > 0 ? ApplyFilterAndSort(sourceRows, visibleColumns) : [];
+    var colCount = Math.Max(1, visibleColumns.Count);
+}
+
+<div class="na-dt-wrap" aria-busy="@(_loading ? "true" : null)">
+    <div class="na-dt-scroll">
+        <table @ref="_tableElement" class="@BuildTableClass(showFilterRow)" data-na-storage-key="@StorageKey">
+            @if (visibleColumns.Count > 0)
+            {
+                <colgroup>
+                    @foreach (var column in visibleColumns)
+                    {
+                        var colKey = column.EffectiveKey;
+                        <col @key="colKey"
+                             data-na-col="@colKey"
+                             data-fixed="@column.Width"
+                             data-actions="@(column.IsActions ? "yes" : null)"
+                             data-manual="@(_customWidths.TryGetValue(colKey, out var manualPx) ? manualPx : (int?)null)"
+                             data-stretch="@(column.Stretch ? "yes" : null)" />
+                    }
+                </colgroup>
+                <thead>
+                    <tr class="na-dt-head-row">
+                        @foreach (var column in visibleColumns)
+                        {
+                            var colKey = column.EffectiveKey;
+                            var isSorted = _sortColumn == column && _sortDirection != NaSortDirection.None;
+                            var headerTooltip = column.HeaderTooltip ?? $"{column.Title} - {text.HeaderHint}";
+                            <th @key="colKey"
+                                scope="col"
+                                draggable="@(column.IsActions ? "false" : "true")"
+                                class="@BuildHeaderClass(column, isSorted, colKey)"
+                                aria-sort="@GetAriaSort(column)"
+                                @ondragstart="() => StartDragColumn(colKey)"
+                                @ondragover:preventDefault="true"
+                                @ondragenter="() => OnDragEnterColumn(colKey)"
+                                @ondragleave="() => OnDragLeaveColumn(colKey)"
+                                @ondrop="() => DropColumnAsync(colKey)"
+                                @ondragend="EndDragColumn">
+                                <div class="na-dt-head-cell">
+                                    @if (column.Sortable)
+                                    {
+                                        <button type="button"
+                                                class="na-dt-sort-btn"
+                                                aria-label="@headerTooltip"
+                                                data-tooltip="@headerTooltip"
+                                                @onclick="() => ToggleSort(column)">
+                                            <span class="na-dt-head-label">
+                                                @if (column.HeaderContent is not null)
+                                                {
+                                                    @column.HeaderContent
+                                                }
+                                                else
+                                                {
+                                                    @column.Title
+                                                }
+                                            </span>
+                                            @if (isSorted)
+                                            {
+                                                <i class="ti @(_sortDirection == NaSortDirection.Ascending ? "ti-arrow-up" : "ti-arrow-down") na-dt-sort-icon" aria-hidden="true"></i>
+                                            }
+                                            else
+                                            {
+                                                <span class="na-dt-sort-idle na-dt-sort-icon" aria-hidden="true">
+                                                    <i class="ti ti-arrow-up"></i>
+                                                    <i class="ti ti-arrow-down"></i>
+                                                </span>
+                                            }
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span class="na-dt-head-label" data-tooltip="@headerTooltip">
+                                            @if (column.HeaderContent is not null)
+                                            {
+                                                @column.HeaderContent
+                                            }
+                                            else
+                                            {
+                                                @column.Title
+                                            }
+                                        </span>
+                                    }
+                                    @if (CanCreate && OnCreate.HasDelegate && ReferenceEquals(column, createButtonColumn))
+                                    {
+                                        var label = CreateLabel ?? text.CreateLabel;
+                                        <button type="button"
+                                                class="na-dt-create"
+                                                aria-label="@label"
+                                                data-tooltip="@(CreateTooltip ?? label)"
+                                                disabled="@CreateDisabled"
+                                                @onclick="OnCreate"
+                                                @onclick:stopPropagation="true">
+                                            <i class="ti ti-plus" aria-hidden="true"></i>
+                                        </button>
+                                    }
+                                </div>
+                                <span class="na-dt-resizer"
+                                      data-na-resizer="@colKey"
+                                      data-tooltip="@text.ResizeHint"
+                                      draggable="false"
+                                      aria-hidden="true"
+                                      @onclick:stopPropagation="true"></span>
+                            </th>
+                        }
+                    </tr>
+                    @if (showFilterRow)
+                    {
+                        <tr class="na-dt-filter-row">
+                            @foreach (var column in visibleColumns)
+                            {
+                                var colKey = column.EffectiveKey;
+                                var filterValue = GetFilter(column);
+                                var numberInvalid = column.Kind == NaColumnKind.Number && !NaTableFilterEngine.IsNumberFilterValid(filterValue);
+                                <th @key="colKey" class="@BuildFilterCellClass(column)">
+                                    @if (column.Kind == NaColumnKind.None)
+                                    {
+                                        @if (ReferenceEquals(column, clearButtonColumn))
+                                        {
+                                            <div class="na-dt-filter-none-slot">
+                                                @if (hasActiveFilters)
+                                                {
+                                                    <button type="button"
+                                                            class="na-dt-filter-clear"
+                                                            aria-label="@text.ClearFilters"
+                                                            data-tooltip="@text.ClearFilters"
+                                                            @onclick="ClearFilters">
+                                                        <i class="ti ti-filter-off" aria-hidden="true"></i>
+                                                    </button>
+                                                }
+                                            </div>
+                                        }
+                                    }
+                                    else if (column.Filterable)
+                                    {
+                                        @switch (column.Kind)
+                                        {
+                                            case NaColumnKind.Text:
+                                            case NaColumnKind.Codec:
+                                            case NaColumnKind.Resolution:
+                                                <input type="search"
+                                                       class="na-dt-filter-input"
+                                                       value="@filterValue"
+                                                       placeholder="@text.FilterPlaceholder"
+                                                       aria-label="@($"{text.FilterPlaceholder}: {column.Title}")"
+                                                       @oninput="e => SetFilter(column, e.Value?.ToString())" />
+                                                break;
+
+                                            case NaColumnKind.Select:
+                                                <select class="na-dt-filter-select"
+                                                        value="@filterValue"
+                                                        aria-label="@($"{text.FilterPlaceholder}: {column.Title}")"
+                                                        @onchange="e => SetFilter(column, e.Value?.ToString())">
+                                                    <option value="">@text.AllOption</option>
+                                                    @foreach (var option in GetSelectOptions(column, sourceRows))
+                                                    {
+                                                        <option value="@option.Value">@option.Label</option>
+                                                    }
+                                                </select>
+                                                break;
+
+                                            case NaColumnKind.Boolean:
+                                                <select class="na-dt-filter-select"
+                                                        value="@filterValue"
+                                                        aria-label="@($"{text.FilterPlaceholder}: {column.Title}")"
+                                                        @onchange="e => SetFilter(column, e.Value?.ToString())">
+                                                    <option value="">@text.AllOption</option>
+                                                    <option value="true">@column.TrueLabel</option>
+                                                    <option value="false">@column.FalseLabel</option>
+                                                </select>
+                                                break;
+
+                                            case NaColumnKind.Number:
+                                                <input type="text"
+                                                       class="na-dt-filter-input na-dt-filter-number @(numberInvalid ? "na-dt-filter-invalid" : null)"
+                                                       value="@filterValue"
+                                                       aria-label="@($"{text.FilterPlaceholder}: {column.Title}")"
+                                                       aria-invalid="@(numberInvalid ? "true" : null)"
+                                                       data-tooltip="n, >n, >=n, <n, <=n, min..max"
+                                                       @oninput="e => SetFilter(column, e.Value?.ToString())" />
+                                                break;
+
+                                            case NaColumnKind.Date:
+                                                <input type="search"
+                                                       class="na-dt-filter-input"
+                                                       value="@filterValue"
+                                                       placeholder="yyyy.MM.dd"
+                                                       aria-label="@($"{text.FilterPlaceholder}: {column.Title}")"
+                                                       data-tooltip="yyyy.MM.dd"
+                                                       @oninput="e => SetFilter(column, e.Value?.ToString())" />
+                                                break;
+
+                                            case NaColumnKind.Duration:
+                                                <input type="text"
+                                                       class="na-dt-filter-input"
+                                                       value="@filterValue"
+                                                       placeholder="HH:mm:ss"
+                                                       aria-label="@($"{text.FilterPlaceholder}: {column.Title}")"
+                                                       data-tooltip="HH:mm:ss, >HH:mm:ss, min..max"
+                                                       @oninput="e => SetFilter(column, e.Value?.ToString())" />
+                                                break;
+                                        }
+                                    }
+                                </th>
+                            }
+                        </tr>
+                    }
+                </thead>
+            }
+            <tbody>
+                @if (LoadItems is not null && !_hasLoaded && sourceRows.Count == 0)
+                {
+                    <tr class="na-dt-state-row">
+                        <td colspan="@colCount">@text.Loading</td>
+                    </tr>
+                }
+                else if (processedRows.Count == 0)
+                {
+                    <tr class="na-dt-state-row">
+                        <td colspan="@colCount">@text.NoData</td>
+                    </tr>
+                }
+                else if (Virtualize)
+                {
+                    <Virtualize Items="@processedRows" Context="row" ItemSize="@VirtualItemSize">
+                        @RenderRow(row, visibleColumns)
+                    </Virtualize>
+                }
+                else
+                {
+                    @foreach (var row in processedRows)
+                    {
+                        @RenderRow(row, visibleColumns)
+                    }
+                }
+            </tbody>
+            @if (FooterRow is not null)
+            {
+                <tfoot>
+                    @FooterRow(colCount)
+                </tfoot>
+            }
+        </table>
+    </div>
+    <div class="na-dt-column-menu" popover="auto" role="group" aria-label="@text.ColumnsMenuTitle">
+        <div class="na-dt-column-menu-title">@text.ColumnsMenuTitle</div>
+        @foreach (var column in allColumns.Where(static c => !c.IsActions))
+        {
+            var isVis = IsColumnVisible(column);
+            var disableUncheck = isVis && visibleColumns.Count(static c => !c.IsActions) <= 1;
+            <label @key="column.EffectiveKey">
+                <input type="checkbox"
+                       checked="@isVis"
+                       disabled="@disableUncheck"
+                       @onchange="() => ToggleColumnAsync(column)" />
+                <span>@(string.IsNullOrWhiteSpace(column.Title) ? column.EffectiveKey : column.Title)</span>
+            </label>
+        }
+        <button type="button" class="na-dt-column-menu-reset" @onclick="ResetLayoutAsync">@text.ResetLayout</button>
+    </div>
+</div>
+
+@code {
+    private RenderFragment RenderRow(TItem row, List<NaDataTableColumn<TItem>> visibleColumns) => __builder =>
+    {
+        var key = GetRowKey(row);
+        var isSelected = IsRowSelected(row);
+        var rowClasses = JoinClasses(isSelected ? "na-dt-row-selected" : null, RowClass?.Invoke(row));
+        <tr @key="key"
+            class="@rowClasses"
+            tabindex="@(OnRowClick.HasDelegate || SelectedRowKey is not null ? 0 : (int?)null)"
+            aria-selected="@(SelectedRowKey is null ? null : (isSelected ? "true" : "false"))"
+            @onclick="() => HandleRowClickAsync(row)"
+            @ondblclick="@(OnRowDoubleClick.HasDelegate ? EventCallback.Factory.Create<MouseEventArgs>(this, () => OnRowDoubleClick.InvokeAsync(row)) : default)"
+            @onkeydown="e => HandleRowKeyDownAsync(row, e)">
+            @foreach (var column in visibleColumns)
+            {
+                var cellValue = column.Value is not null ? column.Value(row) : null;
+                var formatted = column.Value is not null
+                    ? NaTableFilterEngine.FormatValue(column.Kind, cellValue, column.TrueLabel, column.FalseLabel)
+                    : null;
+                <td @key="column.EffectiveKey"
+                    class="@BuildCellClass(column)"
+                    data-tooltip="@(column.IsActions ? null : formatted)"
+                    @onclick:stopPropagation="column.IsActions"
+                    @ondblclick:stopPropagation="column.IsActions"
+                    @onkeydown:stopPropagation="column.IsActions">
+                    @if (column.Template is not null)
+                    {
+                        @column.Template(row)
+                    }
+                    else if (formatted is not null)
+                    {
+                        @formatted
+                    }
+                    else
+                    {
+                        <span class="na-dt-muted">-</span>
+                    }
+                </td>
+            }
+        </tr>
+    };
+}

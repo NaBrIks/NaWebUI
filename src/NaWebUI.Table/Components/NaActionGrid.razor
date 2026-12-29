@@ -1,0 +1,22 @@
+@namespace NaWebUI.Table
+
+<div class="@BuildClass()" style="@($"--na-action-cols: {Math.Max(1, Columns)}; --na-action-cell-size: {Math.Max(16, CellSize)}px;")">
+    @ChildContent
+</div>
+
+@code {
+    /// <summary>Number of fixed action button slots per row.</summary>
+    [Parameter] public int Columns { get; set; } = 1;
+
+    /// <summary>Square slot size in pixels for each action button.</summary>
+    [Parameter] public int CellSize { get; set; } = 24;
+
+    /// <summary>Optional additional CSS class name(s).</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Action buttons or <c>.na-dt-action-slot</c> placeholders rendered inside the grid.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string BuildClass() =>
+        string.IsNullOrWhiteSpace(Class) ? "na-dt-actions" : $"na-dt-actions {Class}";
+}

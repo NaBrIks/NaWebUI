@@ -1,0 +1,134 @@
+/* NaWebUI Layer 3b: Density (nano | mini | norm), independent Font Scale (xs | sm | md | lg),
+   and panel boundary schemes (compact | rounded | square).
+   Density changes padding, line-height, and hit slots only — never shrinks font size! */
+
+:root,
+:root[data-na-density="nano"],
+[data-na-density="nano"] {
+  --na-cell-y: 1px;
+  --na-cell-x: 5px;
+  --na-space: 4px;
+  --na-row-gap: 2px;
+  --na-control-y: 1px;
+  --na-control-x: 5px;
+  --na-line-height: 1.15;
+  --na-table-line-height: 1.08;
+  --na-icon-hit: 17px;
+  --na-action-cell-size: 18px;
+  --na-action-cell-height: 16px;
+  --na-topbar-height: 30px;
+  --na-footer-height: 22px;
+}
+
+:root[data-na-density="mini"],
+[data-na-density="mini"] {
+  --na-cell-y: 4px;
+  --na-cell-x: 7px;
+  --na-space: 7px;
+  --na-row-gap: 4px;
+  --na-control-y: 3px;
+  --na-control-x: 8px;
+  --na-line-height: 1.26;
+  --na-table-line-height: 1.22;
+  --na-icon-hit: 22px;
+  --na-action-cell-size: 22px;
+  --na-action-cell-height: 20px;
+  --na-topbar-height: 36px;
+  --na-footer-height: 25px;
+}
+
+:root[data-na-density="norm"],
+[data-na-density="norm"] {
+  --na-cell-y: 7px;
+  --na-cell-x: 10px;
+  --na-space: 10px;
+  --na-row-gap: 7px;
+  --na-control-y: 5px;
+  --na-control-x: 11px;
+  --na-line-height: 1.38;
+  --na-table-line-height: 1.35;
+  --na-icon-hit: 26px;
+  --na-action-cell-size: 26px;
+  --na-action-cell-height: 24px;
+  --na-topbar-height: 42px;
+  --na-footer-height: 28px;
+}
+
+/* Independent Font Scale axis (orthogonal to density) */
+:root[data-na-font-scale="xs"],
+[data-na-font-scale="xs"] {
+  --na-text-base: 12px;
+  --na-text-table: 11px;
+  --na-text-sm: 10.5px;
+  --na-text-xs: 10px;
+}
+
+:root[data-na-font-scale="sm"],
+[data-na-font-scale="sm"] {
+  --na-text-base: 13px;
+  --na-text-table: 12px;
+  --na-text-sm: 11px;
+  --na-text-xs: 10.5px;
+}
+
+:root,
+:root[data-na-font-scale="md"],
+[data-na-font-scale="md"] {
+  --na-text-base: 14px;
+  --na-text-table: 13px;
+  --na-text-sm: 12px;
+  --na-text-xs: 11px;
+}
+
+:root[data-na-font-scale="lg"],
+[data-na-font-scale="lg"] {
+  --na-text-base: 16px;
+  --na-text-table: 15.5px;
+  --na-text-sm: 14.5px;
+  --na-text-xs: 13px;
+}
+
+:root[data-na-font-scale="xl"],
+[data-na-font-scale="xl"] {
+  --na-text-base: 24px;
+  --na-text-table: 22px;
+  --na-text-sm: 20px;
+  --na-text-xs: 17px;
+}
+
+:root[data-na-font-scale="xxl"],
+[data-na-font-scale="xxl"] {
+  --na-text-base: 32px;
+  --na-text-table: 28px;
+  --na-text-sm: 25px;
+  --na-text-xs: 21px;
+}
+
+/* Panel boundary schemes: apply cleanly to shells, panels, ribbons, and group cards */
+:root,
+:root[data-na-panel-scheme="compact"],
+[data-na-panel-scheme="compact"] {
+  --na-panel-gap: 0px;
+  --na-panel-radius: 0px;
+  --na-panel-outer-pad: 0px;
+  --na-panel-elevation: none;
+  --na-panel-border-color: var(--na-border);
+}
+
+:root[data-na-panel-scheme="rounded"],
+[data-na-panel-scheme="rounded"] {
+  --na-panel-gap: 8px;
+  --na-panel-radius: 8px;
+  --na-panel-outer-pad: 8px;
+  --na-panel-elevation: var(--na-panel-shadow);
+  --na-panel-border-color: var(--na-border);
+}
+
+:root[data-na-panel-scheme="square"],
+[data-na-panel-scheme="square"] {
+  --na-panel-gap: 7px;
+  --na-panel-radius: 0px;
+  --na-panel-outer-pad: 7px;
+  --na-panel-elevation: var(--na-panel-shadow);
+  --na-panel-border-color: var(--na-border);
+}
