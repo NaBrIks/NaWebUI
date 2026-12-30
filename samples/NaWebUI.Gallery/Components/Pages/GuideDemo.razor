@@ -14,25 +14,25 @@
 
         <div class="na-seg" role="group" aria-label="@Text.Resolve("gallery.guide.selectDemo", "Select demo")">
             <button type="button"
-                    aria-pressed="@(_selectedDemo == 0)"
+                    aria-pressed="@(_selectedDemo == 0 ? "true" : "false")"
                     data-tooltip="@Text.Resolve("gallery.guide.demo1Tip", "Single-layer 4-step stand without view switcher")"
                     @onclick="() => SelectDemo(0)">
                 <span>@Text.Resolve("gallery.guide.demo1", "1. Simple")</span>
             </button>
             <button type="button"
-                    aria-pressed="@(_selectedDemo == 1)"
+                    aria-pressed="@(_selectedDemo == 1 ? "true" : "false")"
                     data-tooltip="@Text.Resolve("gallery.guide.demo2Tip", "Orbit ring layout with curved edges")"
                     @onclick="() => SelectDemo(1)">
                 <span>@Text.Resolve("gallery.guide.demo2", "2. Orbit")</span>
             </button>
             <button type="button"
-                    aria-pressed="@(_selectedDemo == 2)"
+                    aria-pressed="@(_selectedDemo == 2 ? "true" : "false")"
                     data-tooltip="@Text.Resolve("gallery.guide.demo3Tip", "2 views (Simple/Detailed), contours, and filter slices")"
                     @onclick="() => SelectDemo(2)">
                 <span>@Text.Resolve("gallery.guide.demo3", "3. Multi-contour")</span>
             </button>
             <button type="button"
-                    aria-pressed="@(_selectedDemo == 3)"
+                    aria-pressed="@(_selectedDemo == 3 ? "true" : "false")"
                     data-tooltip="@Text.Resolve("gallery.guide.demo4Tip", "All 16 palette hues, nested contour, and ResizeObserver test")"
                     @onclick="() => SelectDemo(3)">
                 <span>@Text.Resolve("gallery.guide.demo4", "4. Palette 16×3")</span>

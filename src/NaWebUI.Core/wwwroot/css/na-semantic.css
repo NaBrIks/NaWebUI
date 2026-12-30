@@ -17,11 +17,16 @@
   --na-border-subtle: #f0ebe0;
 
   --na-accent: #e18f2f;
-  --na-accent-solid: #d9821f;
-  --na-accent-hover: #c06e14;
+  --na-accent-solid: #b5600a;
+  --na-accent-hover: #994f06;
   --na-accent-on-solid: #ffffff;
   --na-accent-bg-subtle: #fff2dc;
   --na-accent-border-subtle: #f2cf94;
+
+  --na-seg-bg: #ebe5d7;
+  --na-active-bg: #af5d09;
+  --na-active-fg: #ffffff;
+  --na-active-border: #934c05;
 
   --na-topbar-bg: #eae5d8;
   --na-topbar-fg: #4a3b2c;

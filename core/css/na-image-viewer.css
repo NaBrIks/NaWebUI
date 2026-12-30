@@ -81,15 +81,15 @@
   user-select: none;
 }
 
-.na-iv-btn:hover:not(:disabled) {
+.na-iv-btn:hover:not(:disabled):not([aria-pressed="true"]) {
   background: var(--na-bg-row-hover);
   border-color: var(--na-accent-border-subtle);
 }
 
 .na-iv-btn[aria-pressed="true"] {
-  background: var(--na-accent-bg-subtle);
-  border-color: var(--na-accent);
-  color: var(--na-fg);
+  background: var(--na-active-bg);
+  border-color: var(--na-active-border);
+  color: var(--na-active-fg);
   font-weight: 600;
 }
 
@@ -121,16 +121,16 @@
   flex: 0 0 auto;
 }
 
-.na-iv-icon-btn:hover:not(:disabled) {
+.na-iv-icon-btn:hover:not(:disabled):not([aria-pressed="true"]) {
   color: var(--na-accent);
   background: var(--na-bg-surface);
   border-color: var(--na-border-light);
 }
 
 .na-iv-icon-btn[aria-pressed="true"] {
-  color: var(--na-accent-on-solid);
-  background: var(--na-accent-solid);
-  border-color: var(--na-accent-solid);
+  color: var(--na-active-fg);
+  background: var(--na-active-bg);
+  border-color: var(--na-active-border);
 }
 
 .na-iv-icon-btn:disabled {
@@ -153,7 +153,7 @@
   border: 1px solid var(--na-border);
   border-radius: 3px;
   overflow: hidden;
-  background: var(--na-bg-surface);
+  background: var(--na-seg-bg);
 }
 
 .na-iv-seg > button {
@@ -179,16 +179,16 @@
   border-right: 0;
 }
 
-.na-iv-seg > button:hover:not(:disabled) {
-  background: var(--na-bg-row-hover);
+.na-iv-seg > button:hover:not(:disabled):not([aria-pressed="true"]) {
+  background: var(--na-bg-surface);
   color: var(--na-fg);
 }
 
 .na-iv-seg > button[aria-pressed="true"] {
-  background: var(--na-accent-bg-subtle);
-  color: var(--na-fg);
+  background: var(--na-active-bg);
+  color: var(--na-active-fg);
   font-weight: 600;
-  box-shadow: inset 0 -2px 0 var(--na-accent);
+  box-shadow: inset 0 0 0 1px var(--na-active-border);
 }
 
 .na-iv-seg > button:disabled {
@@ -312,8 +312,10 @@
 }
 
 .na-iv-strip-row .na-iv-strip-group-seg > button[aria-pressed="true"] {
-  border-color: var(--na-accent);
-  background: var(--na-accent-bg-subtle);
+  border-color: var(--na-active-border);
+  background: var(--na-active-bg);
+  color: var(--na-active-fg);
+  font-weight: 600;
   box-shadow: none;
 }
 

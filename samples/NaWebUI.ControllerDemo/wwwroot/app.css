@@ -66,19 +66,10 @@
 }
 
 .cd-ch-btn[aria-pressed="true"] {
-  background: var(--na-accent-bg-subtle);
-  border-color: var(--na-accent-solid);
-  color: var(--na-accent-hover);
+  background: var(--na-active-bg);
+  border-color: var(--na-active-border);
+  color: var(--na-active-fg);
   font-weight: 600;
-}
-
-[data-na-theme="dark"] .cd-ch-btn[aria-pressed="true"],
-[data-na-theme="emerald"] .cd-ch-btn[aria-pressed="true"],
-[data-na-theme="cosmos"] .cd-ch-btn[aria-pressed="true"],
-[data-na-theme="terminal"] .cd-ch-btn[aria-pressed="true"],
-[data-na-theme="blueprint"] .cd-ch-btn[aria-pressed="true"],
-[data-na-theme="autumn"] .cd-ch-btn[aria-pressed="true"] {
-  color: var(--na-accent);
 }
 
 .cd-snapshot-btn {

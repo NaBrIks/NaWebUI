@@ -269,12 +269,19 @@ button.na-rk-group-label:hover {
   cursor: pointer;
 }
 
-:is(a, button).na-rk-action:hover:not(:disabled),
+:is(a, button).na-rk-action:hover:not(:disabled):not([aria-pressed="true"]):not([aria-current="page"]) {
+  border-color: var(--na-rk-active-border);
+  background: var(--na-rk-hover);
+  color: var(--na-rk-fg);
+  text-decoration: none;
+}
+
 .na-rk-action[aria-pressed="true"],
 .na-rk-action[aria-current="page"] {
-  border-color: var(--na-rk-active-border);
-  background: var(--na-rk-active-bg);
-  color: var(--na-rk-active);
+  border-color: var(--na-active-border);
+  background: var(--na-active-bg);
+  color: var(--na-active-fg);
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -398,7 +405,7 @@ button.na-rk-group-label:hover {
   border: 1px solid var(--na-rk-line);
   border-radius: var(--na-radius-sm);
   overflow: hidden;
-  background: var(--na-rk-body);
+  background: var(--na-seg-bg);
 }
 
 .na-rk-choice > button {
@@ -420,15 +427,16 @@ button.na-rk-group-label:hover {
   border-right: 0;
 }
 
-.na-rk-choice > button:hover:not(:disabled) {
+.na-rk-choice > button:hover:not(:disabled):not([aria-pressed="true"]) {
   background: var(--na-rk-hover);
   color: var(--na-rk-fg);
 }
 
 .na-rk-choice > button[aria-pressed="true"] {
-  background: var(--na-rk-active-bg);
-  color: var(--na-rk-active);
+  background: var(--na-active-bg);
+  color: var(--na-active-fg);
   font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--na-active-border);
 }
 
 .na-rk-separator {
@@ -744,9 +752,9 @@ button.na-rk-group-label:hover {
 }
 
 .na-rk-menu button[aria-pressed="true"] {
-  border-color: var(--na-rk-active);
-  background: var(--na-rk-active-bg);
-  color: var(--na-rk-active);
+  border-color: var(--na-active-border);
+  background: var(--na-active-bg);
+  color: var(--na-active-fg);
   font-weight: 600;
 }
 

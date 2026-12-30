@@ -76,7 +76,7 @@
   align-items: center;
   gap: 2px;
   padding: 2px;
-  background: var(--na-bg-canvas);
+  background: var(--na-seg-bg);
   border: 1px solid var(--na-border);
   border-radius: var(--na-radius-sm, 3px);
 }
@@ -96,15 +96,15 @@
   white-space: nowrap;
 }
 
-.na-guide-seg-btn:hover {
+.na-guide-seg-btn:hover:not([aria-pressed="true"]) {
   color: var(--na-fg);
-  background: var(--na-bg-surface-alt);
+  background: var(--na-bg-surface);
 }
 
 .na-guide-seg-btn[aria-pressed="true"] {
-  color: var(--na-accent);
-  background: var(--na-bg-surface);
-  border-color: var(--na-border);
+  color: var(--na-active-fg);
+  background: var(--na-active-bg);
+  border-color: var(--na-active-border);
 }
 
 .na-guide-zoom-btn {

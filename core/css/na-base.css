@@ -116,7 +116,7 @@ html, body {
   border: 1px solid var(--na-border);
   border-radius: var(--na-radius-sm);
   overflow: hidden;
-  background: var(--na-bg-surface);
+  background: var(--na-seg-bg);
 }
 
 .na-seg > button {
@@ -140,25 +140,17 @@ html, body {
   border-right: 0;
 }
 
-.na-seg > button:hover:not(:disabled) {
-  background: var(--na-bg-surface-alt);
+.na-seg > button:hover:not(:disabled):not([aria-pressed="true"]):not(.is-active) {
+  background: var(--na-bg-surface);
   color: var(--na-fg);
 }
 
 .na-seg > button[aria-pressed="true"],
 .na-seg > button.is-active {
-  background: var(--na-accent-bg-subtle);
-  color: var(--na-accent-hover);
+  background: var(--na-active-bg);
+  color: var(--na-active-fg);
   font-weight: 600;
-}
-
-[data-na-theme="dark"] .na-seg > button[aria-pressed="true"],
-[data-na-theme="emerald"] .na-seg > button[aria-pressed="true"],
-[data-na-theme="cosmos"] .na-seg > button[aria-pressed="true"],
-[data-na-theme="terminal"] .na-seg > button[aria-pressed="true"],
-[data-na-theme="blueprint"] .na-seg > button[aria-pressed="true"],
-[data-na-theme="autumn"] .na-seg > button[aria-pressed="true"] {
-  color: var(--na-accent);
+  box-shadow: inset 0 0 0 1px var(--na-active-border);
 }
 
 .na-seg > button:focus-visible {
@@ -476,8 +468,8 @@ dialog.na-dialog::backdrop {
 
 .na-appearance-item[aria-checked="true"],
 .na-appearance-item[aria-pressed="true"] {
-  background: var(--na-accent-bg-subtle);
-  border-color: var(--na-accent-border-subtle);
+  background: color-mix(in srgb, var(--na-active-bg) 16%, var(--na-bg-surface));
+  border-color: var(--na-active-border);
   font-weight: 600;
 }
 

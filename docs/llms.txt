@@ -16,7 +16,7 @@
 4 strict layers using `--na-*` custom properties:
 
 1. `na-primitives.css` — palette scales, spacing, radii, typography (`14px` body, `13px` tables, `tabular-nums`), z-index.
-2. `na-semantic.css` — `--na-bg-*`, `--na-fg-*`, `--na-border-*`, `--na-accent-*`, and 5 status groups (`info`, `success`, `warning`, `danger`, `neutral`), each exposing:
+2. `na-semantic.css` — `--na-bg-*`, `--na-fg-*`, `--na-border-*`, `--na-accent-*`, perceptual active/track tokens (`--na-seg-bg`, `--na-active-bg`, `--na-active-fg`, `--na-active-border`), and 5 status groups (`info`, `success`, `warning`, `danger`, `neutral`), each exposing:
    - `--na-<status>-fg`
    - `--na-<status>-bg-subtle`
    - `--na-<status>-border-subtle`

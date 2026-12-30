@@ -70,7 +70,7 @@
   align-items: center;
   border: 1px solid var(--na-border-light);
   border-radius: var(--na-radius-sm, 3px);
-  background: var(--na-bg-canvas);
+  background: var(--na-seg-bg);
   overflow: hidden;
 }
 
@@ -96,15 +96,16 @@
   border-right: 0;
 }
 
-.na-gv-seg-btn:hover {
+.na-gv-seg-btn:hover:not(.is-active) {
   background: var(--na-bg-row-hover);
   color: var(--na-fg);
 }
 
 .na-gv-seg-btn.is-active {
-  background: var(--na-accent-bg-subtle);
-  color: var(--na-accent-hover);
+  background: var(--na-active-bg);
+  color: var(--na-active-fg);
   font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--na-active-border);
 }
 
 .na-gv-seg-btn:focus-visible {
